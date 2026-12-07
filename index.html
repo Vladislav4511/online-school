@@ -477,7 +477,10 @@ function botTick(dt){const s=bs,b=s.b;
     s.t-=.0001;s.t-=dt;if(s.t<=0){if(s.n)comeBack(b,true);else toCorner(b);bs=null;afterCall()}}}
 function walkPath(){const ax=SEAT[0]+1.1;return[SEAT,[ax,1.98,SEAT[2]-.2],[ax,1.98,-1.9],[-1.1,1.98,-3.4],STAND]}
 function afterCall(){if(NET.on){mode='lesson';teacher.mood(false);showLine()}else nextTopic()}
-function backButton(){return['Вернуться за парту',()=>{sit();if(NET.on)netSend({t:'back'});afterCall()},'main']}
+function backButton(){return['Вернуться за парту',()=>{const ax=SEAT[0]+1.1,corner=mode==='punish';
+  wp=corner?[[4.75,1.9,-5.75],[3,1.98,-3.2],[ax,1.98,-1.9],[ax,1.98,SEAT[2]-.2],SEAT]:walkPath().reverse();
+  seg=wp.slice(1).map((p,i)=>Math.hypot(p[0]-wp[i][0],p[2]-wp[i][2]));wlen=seg.reduce((a,b)=>a+b,0);
+  cam.pos=[...wp[0]];walkT=0;stand.visible=true;mine.visible=false;$('card').hidden=true;mode='back';if(NET.on)netSend({t:'back'})},'main']}
 function grade(){sfx(right?'fan':'buzz');netSend({t:'done',n:right});$('card').classList.remove('wide');const n=right,row='★'.repeat(n)+'☆'.repeat(5-n);if(!n){punish();return}
   mode='grade';stars+=n;save();refresh();teacher.mood(n<3);chalk.redraw('Оценка: '+n,row);
   say(TEACH,['','Одна звезда. Очень плохо!','Две звезды. Надо учить!','Три звезды. Неплохо, но можно лучше.','Четыре звезды. Хорошо, всего одна ошибка.','Пять звёзд! Превосходно, ни одной ошибки.'][n],[backButton()]);
@@ -537,6 +540,12 @@ function update(dt){netTick(dt);writeTick(dt);
   if(mode==='lesson'&&!NET.on){lineT+=dt;callT-=dt;if(lineT>11){lineT=0;if(line<topic.talk.length-1){line++;showLine()}else if(Math.random()<.35)nextTopic();else{line=0;showLine()}}if(callT<=0)callOut()}
   if(mode==='bot'&&bs)botTick(dt);
   if(mode==='punish'&&wait>0){const was=Math.ceil(wait);wait-=dt;if(wait<=0)say(TEACH,'Всё, наказание окончено. В следующий раз слушай внимательно!',[backButton()]);else if(Math.ceil(wait)!==was)countdown()}
+  if(mode==='back'){if((stT+=dt)>.4){stT=0;sfx('step')}walkT+=dt*2.6/wlen;const u=Math.min(walkT,1);let dd=u*wlen,i=0;while(i<seg.length-1&&dd>seg[i]){dd-=seg[i];i++}const v=Math.min(1,dd/Math.max(seg[i],.001));
+    cam.pos=wp[i].map((c,j)=>c+(wp[i+1][j]-c)*v);cam.pos[1]+=Math.sin(time*11)*.025;
+    const nx=wp[Math.min(i+1,wp.length-1)],[y]=angles(cam.pos,[nx[0],1.6,nx[2]]),sm=Math.min(1,dt*5);
+    if(Math.hypot(nx[0]-cam.pos[0],nx[2]-cam.pos[2])>.3)cam.yaw+=Math.atan2(Math.sin(y-cam.yaw),Math.cos(y-cam.yaw))*sm;cam.pitch+=(-.12-cam.pitch)*sm;
+    const t=Math.max(0,Math.min(1,(1-u)*1.5));placeTeacher(2.35-1.9*t,-5.2+3*t,-.28+(Math.atan2(-1.55,-4.2)+.28)*t);
+    if(u>=1){sit();afterCall()}}
   if(mode==='walk'){if((stT+=dt)>.4){stT=0;sfx('step')}walkT+=dt*2.6/wlen;const u=Math.min(walkT,1);let dd=u*wlen,i=0;while(i<seg.length-1&&dd>seg[i]){dd-=seg[i];i++}const v=Math.min(1,dd/seg[i]);
     cam.pos=wp[i].map((c,j)=>c+(wp[i+1][j]-c)*v);cam.pos[1]+=Math.sin(time*11)*.025;
     const[y,p]=angles(cam.pos,u<.85?[-1.1,1.5,-8]:[.45,1.2,-2.2]);let dy=Math.atan2(Math.sin(y-cam.yaw),Math.cos(y-cam.yaw));const s=Math.min(1,dt*5);cam.yaw+=dy*s;cam.pitch+=(p-cam.pitch)*s;
@@ -630,18 +639,15 @@ function humanTick(b,dt,i){const pe=peers.get(b.human);if(!pe)return;const p=b.p
   const ta=(pe.ry||0)+Math.PI,da=Math.atan2(Math.sin(ta-p.root.rot[1]),Math.cos(ta-p.root.rot[1]));p.root.rot[1]+=da*k2;
   if(d>.05){p.legs.forEach((l,j)=>l.rot[0]=Math.sin(time*9+j*Math.PI)*.6);p.arms.forEach((a,j)=>a.rot[0]=Math.sin(time*9+(j+1)*Math.PI)*.5)}else{p.legs.forEach(l=>l.rot[0]=0);p.arms.forEach(a=>a.rot[0]=0)}
   p.head.rot[1]=0;p.head.rot[0]+=(-(pe.pt||0)*.8-p.head.rot[0])*k;writeAnim(b,false,dt)}
-function myAct(){if(paused)return'в настройках';return({lesson:'сидит за партой',called:'вызван к доске',walk:'идёт к доске',answer:'отвечает у доски',grade:'получает оценку',punish:'стоит в углу'})[mode]||'сидит за партой'}
+function myAct(){if(paused)return'в настройках';return({lesson:'сидит за партой',called:'вызван к доске',walk:'идёт к доске',answer:'отвечает у доски',grade:'получает оценку',punish:'стоит в углу',back:'идёт на место'})[mode]||'сидит за партой'}
 const TYP={t:0,prog:0};
-function writeTick(dt){if(['load','menu','skin'].includes(mode))return;
-  if(TYP.t>0){TYP.t-=dt;TYP.prog+=dt*.45;if(TYP.prog>7)TYP.prog=0;if(mode==='lesson'&&cam.pitch>-.5)cam.pitch+=(-.5-cam.pitch)*Math.min(1,dt*3)}
-  const w=TYP.t>0;inkSet(INKME,TYP.prog);
-  if(HAND){HPEN.visible=w;HAND.pos[0]=.235+(w?Math.sin(time*13)*.03:0);HAND.pos[2]=1.9+(w?Math.cos(time*8)*.025-.02:0)}}
+function writeTick(dt){if(TYP.t>0)TYP.t-=dt}
 function netTick(dt){
   if(wantCell!=null){if(wantCell===pc)wantCell=null;else if(mode==='lesson'){const b=bots.find(q=>q.cell===wantCell);if(b&&b.state==='seat'&&!b.human&&!b.walk){const old=pc;pc=b.cell;b.cell=old;const[c,rr]=CELLS[old];b.x=XS[c];b.sz=ZS[rr]+1.05;b.aisle=b.x+1.1;pose(b,'sit');setSeat(pc);wantCell=null;sit()}}}
   if(NET.on&&!NET.rosterOk&&wantCell==null&&mode==='lesson'){applyRoster();NET.rosterOk=true}
   if(NET.pend&&mode==='lesson'){if(applyCall(NET.pend))NET.pend=null}
   for(const pe of peers.values())if(!pe.b&&wantCell==null&&NET.rosterOk){const b=bots.find(q=>q.cell===pe.cell);if(b&&b.state==='seat'&&!b.walk&&!b.human)occupy(b,pe)}
-  if(NET.on){NET.t-=dt;if(NET.t<=0){NET.t=.2;const st=['walk','answer','grade','punish'].includes(mode);netSend({t:'st',x:+cam.pos[0].toFixed(2),z:+cam.pos[2].toFixed(2),ry:+cam.yaw.toFixed(2),sit:!st,pt:+cam.pitch.toFixed(2),w:TYP.t>0,act:myAct(),stars})}}
+  if(NET.on){NET.t-=dt;if(NET.t<=0){NET.t=.2;const st=['walk','answer','grade','punish','back'].includes(mode);netSend({t:'st',x:+cam.pos[0].toFixed(2),z:+cam.pos[2].toFixed(2),ry:+cam.yaw.toFixed(2),sit:!st,pt:+cam.pitch.toFixed(2),w:TYP.t>0,act:myAct(),stars})}}
   NET.pl-=dt;if(NET.pl<=0){NET.pl=1;if(!$('plbox').hidden)renderPlayers()}}
 function renderPlayers(){const on=NET.on;$('plst').textContent=on?'Сервер: онлайн · игроков '+(peers.size+1):NET.msg;
   const rows=[{n:nick+' (ты)',a:myAct(),s:stars}];for(const pe of peers.values())rows.push({n:pe.nick,a:pe.act||'сидит за партой',s:pe.stars|0,pe});
