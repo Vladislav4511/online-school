@@ -52,7 +52,12 @@ input{width:100%;box-sizing:border-box;font:600 17px var(--body);text-align:cent
 #name{pointer-events:auto;cursor:pointer}#name::after{content:' ⚙';opacity:.8}
 #pause{top:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,24,.55);pointer-events:auto;z-index:20}
 #pbox{max-height:96%;overflow:auto;gap:4px!important;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:10px 16px;width:min(320px,86%);display:flex;flex-direction:column;gap:7px}
-#pbox h2{margin:0;font-size:17px}#pbox label{display:flex;flex-direction:column;gap:1px;font-size:12px;font-weight:600}#pbox input[type=range]{width:100%;accent-color:#1f4d3d}
+#pbox h2{margin:0;font-size:17px}#pbox label{display:flex;flex-direction:column;gap:1px;font-size:12px;font-weight:600}#pbox input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;touch-action:pan-y}
+#pbox input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:6px;background:linear-gradient(90deg,#1f4d3d var(--v,50%),#c9c2ae var(--v,50%));border:2px solid #14202a}
+#pbox input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:#c9c2ae;border:2px solid #14202a}#pbox input[type=range]::-moz-range-progress{height:6px;background:#1f4d3d}
+#pbox input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#e8b923;border:3px solid #14202a}
+#pbox input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#e8b923;border:3px solid #14202a}
+#pbox label{position:relative}#pbox label b{position:absolute;right:2px;top:0;font-weight:700}#pbox input[type=range]{border:0!important;padding:0!important;box-shadow:none!important;border-radius:0!important}
 #pbox .row2{display:flex;gap:8px}#pbox .row2 button{flex:1}
 #hud{padding-inline:max(16px,env(safe-area-inset-top,0px))}
 #bottom{top:48px;bottom:8px;justify-content:flex-end;align-items:flex-end}
@@ -88,12 +93,12 @@ h1 br{display:none}
       <input id="nick" maxlength="14" autocomplete="off" placeholder="Твой никнейм" aria-label="Никнейм">
       <p id="warn" style="color:var(--red)" hidden>Напиши хотя бы 2 символа.</p>
       <button class="main">Сохранить</button></form></div>
-    <div id="startBox" hidden style="display:flex;flex-direction:column;gap:12px;align-items:center"><h2 id="hello"></h2><p>Садись за парту. Учитель может вызвать тебя к доске в любой момент.</p><div style="display:flex;gap:10px"><button id="skinBtn">Скин</button><button id="start" class="main">Начать</button></div></div>
+    <div id="startBox" hidden style="display:flex;flex-direction:column;gap:12px;align-items:center"><h2 id="hello"></h2><p>Садись за парту. Учитель может вызвать тебя к доске в любой момент.</p><div style="display:flex;gap:10px"><button id="skinBtn">Скин</button><button id="start" class="main">Начать</button><button id="fsBtn" style="white-space:nowrap">⛶ Экран</button></div></div>
   </div></div>
   <div id="skin" class="layer" hidden><div id="skinPanel"><h2>Твой скин</h2><div id="rows"></div><button id="skinDone" class="main">Готово</button></div></div>
   <div id="hud" class="layer" hidden><div style="display:flex;gap:6px;align-items:flex-start"><div class="chip" id="name"></div><button id="chatBtn" type="button">Чат ▸<i id="dot" hidden></i></button><button id="plBtn" type="button">Игроки ▸</button></div><div class="chip" id="score"></div></div>
   <div id="chat" hidden><div id="plbox" hidden><div id="plst"></div><div id="plrows"></div></div><div id="cbox" hidden><div id="log"></div><form id="cform" autocomplete="off"><input id="cin" maxlength="80" placeholder="Написать в чат..." aria-label="Чат"><button>›</button></form></div></div>
-  <div id="pause" class="layer" hidden><div id="pbox"><h2>Настройки</h2><label>Звуки<input id="vSfx" type="range" min="0" max="100"></label><label>Музыка<input id="vMus" type="range" min="0" max="100"></label><div id="srvSt" style="font-size:11px"></div><div class="row2"><button id="pBack" class="main" type="button">Продолжить</button><button id="pMenu" type="button">В меню</button></div></div></div>
+  <div id="pause" class="layer" hidden><div id="pbox"><h2>Настройки</h2><label>Звуки <b id="pSfx"></b><input id="vSfx" type="range" min="0" max="100"></label><label>Музыка <b id="pMus"></b><input id="vMus" type="range" min="0" max="100"></label><div id="srvSt" style="font-size:11px"></div><div class="row2"><button id="pBack" class="main" type="button">Продолжить</button><button id="pMenu" type="button">В меню</button></div></div></div>
   <div id="hint" class="layer" hidden><span>Проведи по экрану, чтобы осмотреться</span></div>
   <div id="bottom" class="layer" hidden><div id="card" aria-live="polite"><div id="who"></div><div id="text"></div><div id="opts"></div></div></div>
   <div id="err" class="layer" hidden>Этот браузер не смог запустить 3D.</div>
@@ -143,6 +148,33 @@ const TOPICS=[
  q:[['c','Как называется наша галактика?','Млечный Путь','Андромеда','Большая Медведица'],['t','Солнце — это звезда.',true],['x','Найди то, что не является звездой.','Земля','Солнце','Сириус','Полярная звезда'],['o','Расставь от меньшего к большему.','Земля','Солнце','Млечный Путь','Вселенная'],['g','Свет Солнца идёт до Земли около ___ минут.','8','2','30']]},
 {name:'Космонавты и ракеты',talk:['Первый искусственный спутник Земли запустили в 1957 году в СССР.','Первым в космос полетел Юрий Гагарин 12 апреля 1961 года.','Его корабль назывался «Восток-1».','Первой женщиной в космосе стала Валентина Терешкова в 1963 году.','Сегодня космонавты работают на Международной космической станции.'],
  q:[['c','Кто первым полетел в космос?','Юрий Гагарин','Нил Армстронг','Алексей Леонов'],['t','Гагарин полетел в космос в 1961 году.',true],['x','Найди то, что не связано с космосом.','Подводная лодка','Ракета','Спутник','Космонавт'],['o','Расставь события по порядку.','Первый спутник Земли','Полёт Гагарина','Полёт Терешковой','Высадка на Луну'],['g','Корабль Гагарина назывался «___-1».','Восток','Союз','Заря']]}];
+
+const EXTRA={
+'Круговорот воды':[['c','Как называется превращение воды в пар?','Испарение','Замерзание','Таяние'],['c','Что выпадает из облаков зимой?','Снег','Песок','Роса'],['t','Вода в реках и морях может испаряться.',true],['t','Снег — это водяной пар.',false],['x','Найди то, что не является осадками.','Ветер','Дождь','Снег','Град'],['x','Найди то, что не связано с водой.','Камень','Облако','Дождь','Лёд'],['o','Расставь превращения воды при нагревании льда.','Лёд','Вода','Пар','Облако'],['o','Расставь путь капли дождя.','Облако','Дождь','Ручей','Море'],['g','Невидимый водяной ___ поднимается вверх.','пар','снег','лёд'],['g','Вода при нуле градусов превращается в ___.','лёд','пар','дым']],
+'Дроби':[['c','Какая дробь больше?','3/4','1/4','2/4'],['c','Что обозначает дробь 1/2?','Половину','Два целых','Четверть'],['t','Дробь 5/5 равна одному целому.',true],['t','Дробь 1/3 больше, чем 1/2.',false],['x','Найди дробь, которая не равна половине.','1/3','2/4','3/6','4/8'],['x','Найди запись, которая не является дробью.','7','1/2','3/5','2/9'],['o','Расставь дроби от большей к меньшей.','4/4','3/4','2/4','1/4'],['o','Расставь дроби от меньшей к большей.','1/8','1/4','1/2','1/1'],['g','Число под чертой называется ___.','знаменатель','числитель','делитель'],['g','Половина от 10 равна ___.','5','2','20']],
+'Солнечная система':[['c','Какая планета третья от Солнца?','Земля','Марс','Венера'],['c','Какую планету называют красной?','Марс','Юпитер','Меркурий'],['t','Меркурий ближе всех к Солнцу.',true],['t','У Земли два спутника.',false],['x','Найди небесное тело, которое светит само.','Солнце','Земля','Марс','Венера'],['x','Найди то, что не является планетой.','Солнце','Нептун','Уран','Сатурн'],['o','Расставь планеты от самой большой к меньшей.','Юпитер','Земля','Марс','Меркурий'],['o','Расставь планеты от Солнца.','Земля','Марс','Юпитер','Сатурн'],['g','Самая близкая к Солнцу планета — ___.','Меркурий','Венера','Нептун'],['g','Земля делает оборот вокруг Солнца за один ___.','год','день','месяц']],
+'Части речи':[['c','Какое слово является глаголом?','Читать','Книга','Красный'],['c','Какое слово является прилагательным?','Весёлый','Стол','Писать'],['t','Слово «стол» отвечает на вопрос «что?».',true],['t','Глагол называет признак предмета.',false],['x','Найди слово, которое не является существительным.','Бегать','Кошка','Дом','Река'],['x','Найди слово, которое не является прилагательным.','Дерево','Высокий','Добрый','Старый'],['o','Составь предложение.','Кошка','пьёт','холодное','молоко'],['o','Составь предложение.','Мама','варит','вкусный','суп'],['g','Прилагательное называет ___ предмета.','признак','действие','название'],['g','Слово «красивый» отвечает на вопрос ___.','какой?','что делать?','кто?']],
+'Растения':[['c','Что берёт корень из почвы?','Воду','Звук','Тепло'],['c','Какая часть растения даёт плод?','Цветок','Корень','Лист'],['t','Листья зелёные из-за хлорофилла.',true],['t','Растения могут жить совсем без света.',false],['x','Найди то, что не является частью растения.','Крыло','Корень','Стебель','Лист'],['x','Найди то, что не растёт на дереве.','Ракушка','Листья','Ветки','Кора'],['o','Расставь части растения снизу вверх.','Корень','Стебель','Лист','Цветок'],['o','Расставь этапы получения хлеба.','Зерно посеяли','Вырос колос','Колос убрали','Испекли хлеб'],['g','Через корень растение получает ___.','воду','свет','звук'],['g','Зелёное вещество в листьях называется ___.','хлорофилл','фотосинтез','кислород']],
+'Материки и океаны':[['c','На каком материке находится Россия?','Евразия','Африка','Австралия'],['c','Как называется самый холодный океан?','Северный Ледовитый','Индийский','Атлантический'],['t','Атлантический океан омывает берега Америки.',true],['t','Австралия — самый большой материк.',false],['x','Найди то, что не является океаном.','Антарктида','Северный Ледовитый','Индийский','Тихий'],['x','Найди то, что не является океаном.','Африка','Тихий','Индийский','Атлантический'],['o','Расставь океаны от самого большого к меньшему.','Тихий','Атлантический','Индийский','Северный Ледовитый'],['o','Расставь материки от большего к меньшему.','Евразия','Африка','Антарктида','Австралия'],['g','Самый большой материк — ___.','Евразия','Африка','Австралия'],['g','Материк, на котором живут кенгуру, — ___.','Австралия','Африка','Антарктида']],
+'Страны и столицы':[['c','Какой город — столица Италии?','Рим','Париж','Берлин'],['c','Какой город — столица Великобритании?','Лондон','Мадрид','Пекин'],['t','Пекин — столица Китая.',true],['t','Париж — столица Германии.',false],['x','Найди страну, которая не находится в Европе.','Япония','Франция','Италия','Германия'],['x','Найди город, который не является столицей.','Казань','Москва','Рим','Лондон'],['o','Расставь города по алфавиту.','Берлин','Лондон','Париж','Рим'],['o','Расставь страны по алфавиту.','Германия','Италия','Россия','Япония'],['g','Токио — столица ___.','Японии','Китая','Италии'],['g','Москва — столица ___.','России','Франции','Италии']],
+'Наша страна Россия':[['c','Как называется самая длинная река Европы?','Волга','Нева','Енисей'],['c','Какой город — столица России?','Москва','Санкт-Петербург','Казань'],['t','Санкт-Петербург стоит на реке Неве.',true],['t','Озеро Байкал находится в Африке.',false],['x','Найди то, что не является городом России.','Париж','Казань','Омск','Сочи'],['x','Найди то, что не является рекой.','Эльбрус','Волга','Лена','Енисей'],['o','Расставь города с запада на восток.','Калининград','Москва','Омск','Владивосток'],['o','Расставь реки по алфавиту.','Волга','Енисей','Лена','Обь'],['g','Флаг России: белый, синий и ___.','красный','зелёный','жёлтый'],['g','Главный город России называется ___.','Москва','Омск','Сочи']],
+'Древний Египет':[['c','На какой реке возник Древний Египет?','Нил','Волга','Дунай'],['c','Что строили для фараонов?','Пирамиды','Замки','Мосты'],['t','Иероглифы — это знаки древнеегипетского письма.',true],['t','Фараоны правили в Древней Греции.',false],['x','Найди то, что не связано с Египтом.','Олимпийские игры','Пирамиды','Фараон','Папирус'],['x','Найди то, чего не было у древних египтян.','Печатный станок','Папирус','Лодки','Иероглифы'],['o','Расставь события по порядку.','Разлив Нила','Посев','Рост урожая','Сбор урожая'],['o','Расставь этапы создания папируса.','Срезали тростник','Нарезали полосками','Выложили слоями','Высушили лист'],['g','Знаменитая пирамида в Гизе — пирамида ___.','Хеопса','Нерона','Гомера'],['g','Река, дарившая жизнь Египту, называется ___.','Нил','Дон','Амур']],
+'Древняя Греция':[['c','Где проходили первые Олимпийские игры?','В Олимпии','В Москве','В Риме'],['c','Что получал победитель игр?','Венок из оливковых ветвей','Золотую медаль','Корону'],['t','Афины — город Древней Греции.',true],['t','В Древней Греции были самолёты.',false],['x','Найди то, что не связано с Древней Грецией.','Пирамида Хеопса','Колонна','Храм','Олимпия'],['x','Найди то, чего не знали древние греки.','Телевизор','Театр','Храм','Корабль'],['o','Расставь от древнего к новому.','Олимпийские игры в Олимпии','Основание Москвы','Изобретение паровоза','Полёт Гагарина'],['o','Расставь по порядку.','Подготовка','Бег','Победа','Награждение венком'],['g','Столица современной Греции — ___.','Афины','Рим','Париж'],['g','Олимпийские игры в Древней Греции проводили раз в ___ года.','четыре','два','десять']],
+'Древняя Русь':[['c','Кто победил шведов на реке Неве?','Александр Невский','Владимир','Иван Грозный'],['c','Какой князь издал Русскую Правду?','Ярослав Мудрый','Пётр Первый','Дмитрий Донской'],['t','Русь крестили в 988 году.',true],['t','Ярослав Мудрый жил в XX веке.',false],['x','Найди то, чего не было на Руси в IX веке.','Автомобиль','Дружина','Князь','Ладья'],['x','Найди слово, не связанное с Древней Русью.','Космонавт','Князь','Дружина','Летопись'],['o','Расставь события по порядку.','Княжение Олега','Крещение Руси','Невская битва','Куликовская битва'],['o','Расставь князей по времени.','Рюрик','Владимир','Ярослав Мудрый','Александр Невский'],['g','Первый свод законов назывался Русская ___.','Правда','Сказка','Песня'],['g','Войско князя называлось ___.','дружина','команда','класс']],
+'Безударные гласные':[['c','Какое слово написано правильно?','Трава','Трова','Трува'],['c','Какое слово написано правильно?','Молоко','Малоко','Молако'],['t','Слово «корова» — словарное.',true],['t','В слове «вода» первая гласная ударная.',false],['x','Найди слово, написанное с ошибкой.','Карова','Молоко','Вода','Берёза'],['x','Найди слово, написанное с ошибкой.','Гарода','Города','Сады','Реки'],['o','Расставь слоги, чтобы получилось слово «корова».','ко','ро','ва'],['o','Расставь слоги, чтобы получилось слово «берёза».','бе','рё','за'],['g','В слове «г_ры» (гора) пишем букву ___.','О','А','Е'],['g','В слове «з_мли» (земля) пишем букву ___.','Е','И','А']],
+'Знаки препинания':[['c','Какой знак ставят в конце восклицательного предложения?','Восклицательный знак','Точку','Запятую'],['c','Что ставят между однородными словами?','Запятую','Точку','Двоеточие'],['t','Вопросительное предложение заканчивается точкой.',false],['t','Перед союзом «а» ставят запятую.',true],['x','Найди предложение с неверным знаком.','Где ты был.','Привет!','Мы идём домой.','Ты любишь музыку?'],['x','Найди предложение, в котором нужна запятая.','Я купил яблоки груши и сливы.','Мама пришла домой.','Вечером шёл дождь.','Мы любим лето.'],['o','Расставь слова по алфавиту.','Арбуз','Банан','Груша','Яблоко'],['o','Составь предложение.','Мы','идём','в','школу'],['g','Знак «,» называется ___.','запятая','точка','тире'],['g','В конце вопроса «Как тебя зовут» ставят ___.','вопросительный знак','точку','запятую']],
+'Состав слова':[['c','Как называется главная часть слова?','Корень','Суффикс','Приставка'],['c','Что изменяется в словах «книга — книги»?','Окончание','Корень','Приставка'],['t','Суффикс стоит после корня.',true],['t','Приставка пишется после корня.',false],['x','Найди слово без приставки.','Дом','Подъезд','Приехал','Налил'],['x','Найди слово с другим корнем.','Водитель','Вода','Водный','Водяной'],['o','Расставь части слова «подземный».','под','зем','н','ый'],['o','Расставь части слова «прибежал».','при','беж','а','л'],['g','В слове «лесник» суффикс — ___.','ник','лес','с'],['g','В слове «подвал» приставка — ___.','под','вал','по']],
+'Таблица умножения':[['c','Сколько будет 6 × 4?','24','20','28'],['c','Сколько будет 8 × 8?','64','56','72'],['t','5 × 6 = 30.',true],['t','7 × 7 = 42.',false],['x','Найди пример с неверным ответом.','4 × 4 = 12','3 × 5 = 15','2 × 9 = 18','6 × 6 = 36'],['x','Найди неверное равенство.','9 × 3 = 24','8 × 2 = 16','5 × 7 = 35','4 × 6 = 24'],['o','Расставь примеры по возрастанию ответа.','2 × 5','3 × 4','4 × 4','5 × 5'],['o','Расставь примеры по убыванию ответа.','9 × 9','8 × 8','7 × 7','6 × 6'],['g','7 × 3 = ___.','21','24','18'],['g','9 × 9 = ___.','81','72','90']],
+'Периметр и площадь':[['c','Стороны прямоугольника 4 см и 6 см. Чему равен периметр?','20 см','24 см','10 см'],['c','Чему равна площадь квадрата со стороной 5 см?','25 см²','20 см²','10 см²'],['t','Периметр — это сумма длин всех сторон.',true],['t','Площадь измеряют в сантиметрах.',false],['x','Найди лишнее.','Литр','Метр','Сантиметр','Километр'],['x','Найди то, чем не измеряют площадь.','Сантиметр','Квадратный метр','Квадратный сантиметр','Квадратный километр'],['o','Расставь квадраты по площади от меньшего к большему.','Сторона 1','Сторона 2','Сторона 3','Сторона 4'],['o','Расставь квадраты по периметру от меньшего к большему.','Сторона 2','Сторона 3','Сторона 5','Сторона 10'],['g','Периметр квадрата со стороной 3 равен ___.','12','9','6'],['g','Площадь прямоугольника 3 × 5 равна ___ см².','15','8','16']],
+'Геометрические фигуры':[['c','Сколько сторон у квадрата?','Четыре','Три','Шесть'],['c','Как называется фигура без углов?','Круг','Квадрат','Треугольник'],['t','У прямоугольника противоположные стороны равны.',true],['t','У треугольника четыре угла.',false],['x','Найди фигуру, у которой не четыре угла.','Треугольник','Квадрат','Прямоугольник','Ромб'],['x','Найди объёмное тело.','Шар','Круг','Квадрат','Треугольник'],['o','Расставь фигуры по числу сторон от большего к меньшему.','Восьмиугольник','Шестиугольник','Квадрат','Треугольник'],['o','Расставь по порядку.','Точка','Отрезок','Квадрат','Куб'],['g','Квадрат — это прямоугольник, у которого все стороны ___.','равны','разные','кривые'],['g','Расстояние от центра круга до края — ___.','радиус','диаметр','отрезок']],
+'Луна':[['c','За какое время Луна обходит Землю?','Примерно за месяц','За один день','За год'],['c','Что видно на поверхности Луны?','Кратеры','Реки','Леса'],['t','На Луне нет воздуха, которым можно дышать.',true],['t','Луна больше Земли.',false],['x','Найди то, чего нет на Луне.','Леса','Кратеры','Горы','Пыль'],['x','Найди то, что не связано с Луной.','Комета','Фазы','Кратеры','Спутник'],['o','Расставь события по времени.','Первый спутник','Полёт Гагарина','Высадка на Луну','Космическая станция МКС'],['o','Расставь фазы Луны, начиная с полнолуния.','Полнолуние','Убывающая Луна','Новолуние','Растущая Луна'],['g','Луна — естественный ___ Земли.','спутник','планета','звезда'],['g','Первым на Луне побывал Нил ___.','Армстронг','Гагарин','Леонов']],
+'Звёзды и галактики':[['c','Какая звезда ближе всего к Земле?','Солнце','Сириус','Полярная'],['c','Что такое галактика?','Скопление звёзд','Одна звезда','Планета'],['t','Звёзды очень далеко от Земли.',true],['t','Млечный Путь — это планета.',false],['x','Найди то, что не является звездой.','Юпитер','Солнце','Сириус','Полярная звезда'],['x','Найди то, что не входит в Солнечную систему.','Сириус','Земля','Марс','Юпитер'],['o','Расставь от близкого к далёкому.','Луна','Солнце','Сириус','Галактика Андромеды'],['o','Расставь по размеру от меньшего к большему.','Луна','Земля','Юпитер','Солнце'],['g','Солнце — это ближайшая к нам ___.','звезда','планета','комета'],['g','Звёзды светят благодаря огромной ___.','энергии','воде','тени']],
+'Космонавты и ракеты':[['c','Как звали первую женщину-космонавта?','Валентина Терешкова','Светлана Савицкая','Мария Кюри'],['c','Как назывался первый искусственный спутник Земли?','Спутник-1','Заря','Восток'],['t','Юрий Гагарин летал на корабле «Восток-1».',true],['t','Первый спутник Земли запустили в 1990 году.',false],['x','Найди то, что не связано с космосом.','Трактор','Ракета','Скафандр','Спутник'],['x','Найди то, что не нужно космонавту в полёте.','Зонт','Скафандр','Шлем','Запас кислорода'],['o','Расставь этапы запуска ракеты.','Заправка','Отсчёт','Старт','Выход на орбиту'],['o','Расставь события по времени.','Спутник-1','Белка и Стрелка','Гагарин','Терешкова'],['g','Космонавт Юрий ___ полетел в космос в 1961 году.','Гагарин','Леонов','Титов'],['g','Космонавты работают на Международной космической ___.','станции','ракете','планете']]};
+for(const t of TOPICS){const ex=EXTRA[t.name]||[];t.q=[...t.q,...ex]}
+const seenQ=new Set();
+function pickQuiz(t,rng){const R=rng||Math.random,types=sshuf(['c','t','x','o','g'],R),out=[];
+  for(const ty of types){let pool=t.q.filter(q=>q[0]===ty);if(!rng){let fr=pool.filter(q=>!seenQ.has(q[1]));if(!fr.length){pool.forEach(q=>seenQ.delete(q[1]));fr=pool}pool=fr}
+    const q=pool[Math.floor(R()*pool.length)];if(!rng)seenQ.add(q[1]);out.push(q)}return out}
 
 // ---------- мини-движок WebGL ----------
 // на телефоне, который держат вертикально, игра сама разворачивается набок
@@ -468,14 +500,14 @@ function botAnswer(q,force,rg){const R=rg||Math.random,[t,,...rs]=q;let ok,pick;
   else if(t==='o'){let o=sshuf(rs,R);if(force===true)o=[...rs];else if(force===false){let k=0;while(o.every((v,i)=>v===rs[i])&&k++<30)o=sshuf(rs,R);if(k>=30)o=[...rs].reverse()}ok=o.every((v,i)=>v===rs[i]);pick=o.join(' → ')}
   else{let i=Math.floor(R()*rs.length);if(force!==undefined)i=force?0:1+Math.floor(R()*(rs.length-1));ok=i===0;pick=rs[i]}return{ok,pick}}
 function botTick(dt){const s=bs,b=s.b;
-  if(s.stage==='walk'){if(!b.walk){s.stage='answer';s.t=1.6;s.quiz=s.rng?sshuf(topic.q,s.rng):shuffle(topic.q);chalk.redraw(b.name,'Отвечает на вопросы');say(b.name,'Сейчас отвечу...')}}
+  if(s.stage==='walk'){if(!b.walk){s.stage='answer';s.t=1.6;s.quiz=pickQuiz(topic,s.rng);chalk.redraw(b.name,'Отвечает на вопросы');say(b.name,'Сейчас отвечу...')}}
   else if(s.stage==='answer'){s.t-=dt;if(s.t<=0){const q=s.quiz[s.step],a=botAnswer(q,s.mask?s.mask[s.step]:undefined,s.rng);if(a.ok)s.right++;s.marks.push(a.ok?'✓':'✗');teacher.mood(!a.ok);s.step++;s.t=2.6;
       chalk.redraw(b.name,'Задание '+s.step+' из 5');say(b.name+' · задание '+s.step+' из 5',q[1]+'  →  '+a.pick+(a.ok?' ✓':' ✗'));
       const d=document.createElement('div');d.className='stars';d.textContent=s.marks.join(' ');$('opts').appendChild(d);
       if(s.step>=5){s.stage='result';s.t=3.4}}}
   else if(s.stage==='result'){if(s.t===3.4){const n=s.right;s.n=n;if(n)b.stars+=n;save();refresh();teacher.mood(n<3);chalk.redraw(b.name+': '+n,'★'.repeat(n)+'☆'.repeat(5-n));
       say(TEACH,n?b.name+' получает '+n+' '+(n===1?'звезду':n<5?'звезды':'звёзд')+'.':b.name+' ответил неверно на все вопросы. Марш в угол!')}
-    s.t-=.0001;s.t-=dt;if(s.t<=0){if(s.n)comeBack(b,true);else toCorner(b);bs=null;afterCall()}}}
+    s.t-=.0001;s.t-=dt;if(s.t<=0){if(s.n)comeBack(b,true);else toCorner(b);netSend({t:'bdone',cell:b.cell});bs=null;afterCall()}}}
 function walkPath(){const ax=SEAT[0]+1.1;return[SEAT,[ax,1.98,SEAT[2]-.2],[ax,1.98,-1.9],[-1.1,1.98,-3.4],STAND]}
 function afterCall(){if(NET.on){mode='lesson';teacher.mood(false);showLine()}else nextTopic()}
 function goBack(){const ax=SEAT[0]+1.1,corner=mode==='punish';
@@ -487,7 +519,7 @@ function grade(){sfx(right?'fan':'buzz');netSend({t:'done',n:right});$('card').c
   say(TEACH,['','Одна звезда. Очень плохо!','Две звезды. Надо учить!','Три звезды. Неплохо, но можно лучше.','Четыре звезды. Хорошо, всего одна ошибка.','Пять звёзд! Превосходно, ни одной ошибки.'][n],[]);later(goBack);
   const d=document.createElement('div');d.className='stars';d.textContent=row;d.setAttribute('aria-label',n+' из 5 звёзд');$('opts').prepend(d)}
 // все 5 заданий неверно: угол на 30 секунд и ни одной звезды
-let wait=0,stT=0,autoT=0,autoFn=null;
+let wait=0,stT=0,autoT=0,autoFn=null,wdM='',wdT=0;
 function later(fn,sec){autoFn=fn;autoT=sec||3}
 function punish(){mode='grade';teacher.mood(true);chalk.redraw('Наказан!',nick+' идёт в угол');say(TEACH,'Все пять ответов неверные! Оценку не получишь. Марш в угол!');later(startCornerWalk)}
 function startCornerWalk(){wp=[[...cam.pos],[-1.1,1.98,-3.4],[3,1.98,-3.2],[4.75,1.9,-5.75]];seg=wp.slice(1).map((p,i)=>Math.hypot(p[0]-wp[i][0],p[2]-wp[i][2]));wlen=seg.reduce((a,b)=>a+b,0);walkT=0;mode='tocorner'}
@@ -538,6 +570,13 @@ function update(dt){netTick(dt);writeTick(dt);if(autoFn){autoT-=dt;if(autoT<=0){
   if(mode==='load'){loadScene(dt);return}
   if(mode==='skin'){kid.root.rot[1]=.35+Math.sin(time*.9)*.7;return}
   if(mode==='menu')return;
+  if(mode!==wdM){wdM=mode;wdT=0}else wdT+=dt;
+  if(wdT>15&&mode==='called'&&!autoFn){wdT=0;startWalk()}
+  else if(wdT>14&&mode==='grade'&&!autoFn){wdT=0;goBack()}
+  else if(wdT>45&&mode==='tocorner'){wdT=0;arriveCorner()}
+  else if(wdT>45&&mode==='back'){wdT=0;sit();afterCall()}
+  else if(wdT>90&&mode==='bot'){wdT=0;if(bs){comeBack(bs.b,true);netSend({t:'bdone',cell:bs.b.cell});bs=null}afterCall()}
+  if(NET.on&&NET.last&&performance.now()-NET.last>20000){NET.last=performance.now();try{NET.ws.close()}catch(e){}}
   {const d=Math.hypot(cam.pos[0]-teacher.root.pos[0],cam.pos[2]-teacher.root.pos[2]),k=Math.max(.9,Math.min(1.45,d/5));bub.scale=[k,k,k];bub.rot[1]=cam.yaw-teacher.root.rot[1]}
   teacher.head.rot[2]=Math.sin(time*1.7)*.04;
   teacher.arms[0].rot[0]=mode==='lesson'?-.8+Math.sin(time*3)*.35:0;
@@ -555,7 +594,7 @@ function update(dt){netTick(dt);writeTick(dt);if(autoFn){autoT-=dt;if(autoT<=0){
     cam.pos=wp[i].map((c,j)=>c+(wp[i+1][j]-c)*v);cam.pos[1]+=Math.sin(time*11)*.025;
     const[y,p]=angles(cam.pos,u<.85?[-1.1,1.5,-8]:[.45,1.2,-2.2]);let dy=Math.atan2(Math.sin(y-cam.yaw),Math.cos(y-cam.yaw));const s=Math.min(1,dt*5);cam.yaw+=dy*s;cam.pitch+=(p-cam.pitch)*s;
     const t=Math.min(1,u*1.5);placeTeacher(2.35-1.9*t,-5.2+3*t,-.28+(Math.atan2(-1.55,-4.2)+.28)*t);
-    if(u>=1){faceTeacher();placeTeacher(.45,-2.2,Math.atan2(-1.55,-4.2));step=0;right=0;quiz=shuffle(topic.q);ask()}}
+    if(u>=1){faceTeacher();placeTeacher(.45,-2.2,Math.atan2(-1.55,-4.2));step=0;right=0;quiz=pickQuiz(topic);ask()}}
 }
 let last=performance.now();
 function followBody(){pstar.visible=leadMe&&!['load','menu','skin'].includes(mode);if(pstar.visible){pstar.pos=[cam.pos[0],cam.pos[1]+.8,cam.pos[2]];pstar.rot[1]=cam.yaw+Math.sin(time*2)*.6}
@@ -588,7 +627,10 @@ function sfx(k){const c=AU.ctx;if(!c||c.state!=='running')return;const t=c.curre
 addEventListener('pointerdown',e=>{auInit();if(e.target.closest&&e.target.closest('button'))sfx('click')},true);
 addEventListener('keydown',()=>auInit(),true);
 let paused=false;
-function setPause(v){paused=v;$('pause').hidden=!v;if(v){$('srvSt').textContent=NET.msg;$('vSfx').value=Math.round(AU.vol.sfx*100);$('vMus').value=Math.round(AU.vol.mus*100)}}
+function vis(){for(const[i,p]of[['vSfx','pSfx'],['vMus','pMus']]){const e=$(i);e.style.setProperty('--v',e.value+'%');$(p).textContent=e.value+'%'}}
+$('vSfx').addEventListener('input',vis);$('vMus').addEventListener('input',vis);
+$('fsBtn').onclick=()=>{const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(()=>{$('fsBtn').textContent='Не поддерживается'})}}catch(e){$('fsBtn').textContent='Не поддерживается'}};
+function setPause(v){paused=v;$('pause').hidden=!v;if(v){$('srvSt').textContent=NET.msg;$('vSfx').value=Math.round(AU.vol.sfx*100);$('vMus').value=Math.round(AU.vol.mus*100);vis()}}
 function setVol(k,v){AU.vol[k]=v/100;auVol();try{localStorage.setItem('besit_vol',JSON.stringify(AU.vol))}catch(e){}}
 $('vSfx').oninput=e=>{setVol('sfx',+e.target.value)};$('vSfx').onchange=()=>sfx('ok');$('vMus').oninput=e=>setVol('mus',+e.target.value);
 $('name').onclick=()=>setPause(true);$('pBack').onclick=()=>setPause(false);
@@ -605,8 +647,8 @@ function netSend(m){if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(
 function netConnect(){clearTimeout(NET.timer);if(NET.ws){NET.ws.onclose=null;try{NET.ws.close()}catch(e){}NET.ws=null}netDrop(true);
   const u=serverUrl();if(!u||!nick){setStatus('Офлайн: играешь с ботами');return}
   setStatus('Подключаюсь к серверу...');let ws;try{ws=new WebSocket(u)}catch(e){setStatus('Не удалось подключиться');return}NET.ws=ws;
-  ws.onopen=()=>ws.send(JSON.stringify({t:'join',nick,look:PL,stars,topics:TOPICS.length}));
-  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}netGot(m)};
+  ws.onopen=()=>{NET.last=performance.now();ws.send(JSON.stringify({t:'join',nick,look:PL,stars,topics:TOPICS.length}))};
+  ws.onmessage=e=>{NET.last=performance.now();let m;try{m=JSON.parse(e.data)}catch(_){return}netGot(m)};
   ws.onerror=()=>{};
   ws.onclose=()=>{const was=NET.on;NET.ws=null;netDrop(false);if(was)chatSys('Связь с сервером потеряна');
     if(NET.full)return;setStatus('Нет связи с сервером, пробую снова...');NET.timer=setTimeout(netConnect,6000)}}
@@ -614,13 +656,15 @@ function netDrop(quiet){NET.on=false;NET.rosterOk=false;NET.id=null;for(const id
 function netGot(m){
   if(m.t==='welcome'){NET.on=true;NET.tries=0;NET.id=m.id;wantCell=m.cell;NET.seed=m.seed;NET.variants=m.variants;NET.bstars=m.bstars;NET.rosterOk=false;if(!NET.localBots)NET.localBots=bots.map(b=>b.keep||({n:b.name,s:b.stars,l:b.look}));
     if(m.lesson){setLesson(m.lesson.topic,m.lesson.line);if(mode==='lesson'){teacher.mood(false);showLine()}}for(const p of m.players)peers.set(p.id,{...p,b:null});
-    setStatus('Онлайн · игроков: '+(peers.size+1));chatSys('Ты на сервере. Игроков онлайн: '+(peers.size+1));renderPlayers()}
+    NET.sess=m.session||null;setStatus('Онлайн · игроков: '+(peers.size+1));chatSys('Ты на сервере. Игроков онлайн: '+(peers.size+1));renderPlayers()}
   else if(m.t==='full'){NET.full=true;setStatus('Класс полон (15 игроков): играешь с ботами')}
   else if(m.t==='join'){peers.set(m.p.id,{...m.p,b:null});chatSys(m.p.nick+' зашёл на сервер');sfx('pop');setStatus('Онлайн · игроков: '+(peers.size+1));renderPlayers()}
   else if(m.t==='leave'){chatSys((m.nick||'Игрок')+' вышел с сервера');if(NET.variants&&m.cell!==undefined){NET.variants[m.cell]=m.variant;NET.bstars[m.cell]=0}peerLeave(m.id);setStatus('Онлайн · игроков: '+(peers.size+1));renderPlayers()}
   else if(m.t==='chat'){chatMsg(m.nick,m.text)}
   else if(m.t==='lesson'){setLesson(m.topic,m.line);if(mode==='lesson'||mode==='punish'){teacher.mood(false);showLine()}}
   else if(m.t==='call'){NET.pend=m}
+  else if(m.t==='hand'){const pe=peers.get(m.id);if(pe)pe.hand=!!m.on}
+  else if(m.t==='tick'){}
   else if(m.t==='q'){if(m.k===1)NET.marks=[];if(mode==='lesson'){chalk.redraw(m.nick,'Задание '+m.k+' из 5');say(m.nick+' · задание '+m.k+' из 5',m.q+'  …думает');if(NET.marks&&NET.marks.length){const d=document.createElement('div');d.className='stars';d.textContent=NET.marks.join(' ');$('opts').appendChild(d)}}}
   else if(m.t==='ans'){NET.marks=NET.marks||[];NET.marks.push(m.ok?'✓':'✗');if(mode==='lesson'){chalk.redraw(m.nick,'Задание '+m.k+' из 5');teacher.mood(!m.ok);sfx(m.ok?'ok':'bad');say(m.nick+' · задание '+m.k+' из 5',m.q+'  →  '+m.pick+(m.ok?' ✓':' ✗'));const d=document.createElement('div');d.className='stars';d.textContent=NET.marks.join(' ');$('opts').appendChild(d)}}
   else if(m.t==='done'){const n=m.n|0;if(mode==='lesson'){chalk.redraw(m.nick+': '+n,'★'.repeat(n)+'☆'.repeat(5-n));teacher.mood(n<3);say(TEACH,n?m.nick+' получает '+n+' '+(n===1?'звезду':n<5?'звезды':'звёзд')+'.':m.nick+' ответил неверно на все вопросы. Марш в угол!')}}
@@ -636,11 +680,11 @@ function setLesson(ti,ln){topic=TOPICS[ti%TOPICS.length];line=Math.min(ln|0,topi
 function applyCall(m){
   if(m.kind==='h'){if(m.id===NET.id){callPlayer();return true}const pe=peers.get(m.id);if(!pe)return true;chalk.redraw('К доске!',pe.nick);teacher.mood(false);sfx('bell');say(TEACH,pe.nick+', к доске! Объясни тему «'+topic.name+'».');return true}
   const b=bots.find(q=>q.cell===m.cell);if(!b||b.human)return true;if(b.state!=='seat'||b.walk)return false;callBot(b,m.seed,m.right);return true}
-function writeAnim(b,on,dt){const p=b.p;p.pen.visible=on;const r=p.arms[1];if(on){r.rot[0]=-1.15+Math.sin(time*16)*.05;r.rot[2]=.13+Math.sin(time*9)*.1;b.inkP=(b.inkP||0)+dt*.45;if(b.inkP>7)b.inkP=0}else if(b.wasW){r.rot[0]=-1.1;r.rot[2]=.13}b.wasW=on;inkSet(INK[b.cell],b.inkP||0)}
+function writeAnim(b,on,dt,hand){const p=b.p;p.pen.visible=on;const r=p.arms[1];if(hand&&!on){r.rot[0]=-2.9+Math.sin(time*6)*.12;r.rot[2]=.25;b.wasW=true;b.inkP=0}else if(on){r.rot[0]=-1.15+Math.sin(time*16)*.05;r.rot[2]=.13+Math.sin(time*9)*.1;b.inkP=(b.inkP||0)+dt*.45;if(b.inkP>7)b.inkP=0}else if(b.wasW){r.rot[0]=-1.1;r.rot[2]=.13}b.wasW=on||!!hand;inkSet(INK[b.cell],b.inkP||0)}
 function humanTick(b,dt,i){const pe=peers.get(b.human);if(!pe)return;const p=b.p,k=Math.min(1,dt*8);
   if(pe.sit){if(!b.seated){pose(b,'sit');b.seated=true}
-    const y=Math.max(-2.2,Math.min(2.2,Math.atan2(Math.sin(pe.ry||0),Math.cos(pe.ry||0)))),w=!!pe.w;
-    p.head.rot[1]+=((w?0:y)-p.head.rot[1])*k;p.head.rot[0]+=((w?.6:-(pe.pt||0)*.8)-p.head.rot[0])*k;writeAnim(b,w,dt);return}
+    const y=Math.atan2(Math.sin(pe.ry||0),Math.cos(pe.ry||0)),w=!!pe.w,hy=Math.max(-1.2,Math.min(1.2,y)),tb=Math.PI+(w?0:y-hy),db=Math.atan2(Math.sin(tb-p.root.rot[1]),Math.cos(tb-p.root.rot[1]));
+    p.root.rot[1]+=db*k;p.head.rot[1]+=((w?0:hy)-p.head.rot[1])*k;p.head.rot[0]+=((w?.6:-(pe.pt||0)*.8)-p.head.rot[0])*k;writeAnim(b,w,dt,pe.hand);return}
   b.seated=false;const dx=(pe.x||0)-p.root.pos[0],dz=(pe.z||0)-p.root.pos[2],d=Math.hypot(dx,dz),k2=Math.min(1,dt*7);
   p.root.pos[1]=0;p.root.pos[0]+=dx*k2;p.root.pos[2]+=dz*k2;
   const ta=(pe.ry||0)+Math.PI,da=Math.atan2(Math.sin(ta-p.root.rot[1]),Math.cos(ta-p.root.rot[1]));p.root.rot[1]+=da*k2;
@@ -652,11 +696,18 @@ function writeTick(dt){if(TYP.t>0)TYP.t-=dt}
 function netTick(dt){
   if(wantCell!=null){if(wantCell===pc)wantCell=null;else if(mode==='lesson'){const b=bots.find(q=>q.cell===wantCell);if(b&&b.state==='seat'&&!b.human&&!b.walk){const old=pc;pc=b.cell;b.cell=old;const[c,rr]=CELLS[old];b.x=XS[c];b.sz=ZS[rr]+1.05;b.aisle=b.x+1.1;pose(b,'sit');setSeat(pc);wantCell=null;sit()}}}
   if(NET.on&&!NET.rosterOk&&wantCell==null&&mode==='lesson'){applyRoster();NET.rosterOk=true}
+  if(NET.sess&&NET.rosterOk&&wantCell==null&&mode==='lesson'){const q=NET.sess;NET.sess=null;joinSession(q)}
   if(NET.pend&&mode==='punish'){const m=NET.pend;NET.pend=null;if(m.kind==='b'){const b=bots.find(q=>q.cell===m.cell);if(b&&!b.human){b.stars+=m.right;refresh()}}}
   if(NET.pend&&mode==='lesson'){if(applyCall(NET.pend))NET.pend=null}
   for(const pe of peers.values())if(!pe.b&&wantCell==null&&NET.rosterOk){const b=bots.find(q=>q.cell===pe.cell);if(b&&b.state==='seat'&&!b.walk&&!b.human)occupy(b,pe)}
   if(NET.on){NET.t-=dt;if(NET.t<=0){NET.t=.2;const st=['walk','answer','grade','punish','back','tocorner'].includes(mode);netSend({t:'st',x:+cam.pos[0].toFixed(2),z:+cam.pos[2].toFixed(2),ry:+cam.yaw.toFixed(2),sit:!st,pt:+cam.pitch.toFixed(2),w:TYP.t>0,act:myAct(),stars})}}
   NET.pl-=dt;if(NET.pl<=0){NET.pl=1;if(!$('plbox').hidden)renderPlayers()}}
+function joinSession(q){
+  if(q.kind==='b'){if(!applyCall({kind:'b',cell:q.cell,seed:q.seed,right:q.right}))return;let n=0;const age=(q.age||0)/1000;for(let t=0;t<age&&mode==='bot'&&bs&&n<2000;t+=.1,n++){time+=.1;botsTick(.1);botTick(.1)}return}
+  if(q.kind==='h'&&q.id!==NET.id){const nk=q.nick;NET.marks=(q.marks||[]).slice();
+    if(q.phase==='call'||!q.k){chalk.redraw('К доске!',nk);say(TEACH,nk+', к доске! Объясни тему «'+topic.name+'».');return}
+    if(q.phase==='ans'){NET.marks.pop();netGot({t:'ans',nick:nk,k:q.k,q:q.q,pick:q.pick,ok:q.ok})}
+    else{if(q.k>1)NET.marks=NET.marks.slice(0,q.k-1);netGot({t:'q',nick:nk,k:q.k,q:q.q})}}}
 function renderPlayers(){const on=NET.on;$('plst').textContent=on?'Сервер: онлайн · игроков '+(peers.size+1):NET.msg;
   const rows=[{n:nick+' (ты)',a:myAct(),s:stars}];for(const pe of peers.values())rows.push({n:pe.nick,a:pe.act||'сидит за партой',s:pe.stars|0,pe});
   const box=$('plrows');box.innerHTML='';for(const r of rows){const d=document.createElement('div');d.className='pr';d.innerHTML='<span>'+esc(r.n)+'</span><span>'+esc(r.a)+' · ★'+r.s+'</span>';

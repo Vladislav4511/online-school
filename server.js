@@ -15,29 +15,38 @@ const bstars = Array(SEATS).fill(0);                 // звёзды ботов
 const busy = Array(SEATS).fill(0);                   // до какого времени бот занят (был у доски)
 let topicCount = 20;
 const LINES = 5, LINE_MS = 11000 / K;
-const L = { order: [], topic: 0, line: 0, lineAt: 0, callAt: 0, hold: false, holdUntil: 0, who: 0 };
+const L = { order: [], topic: 0, line: 0, lineAt: 0, callAt: 0, hold: false, holdUntil: 0, who: 0, sess: null };
 const bcast = m => { for (const p of players.values()) send(p.ws, m); };
 const shuffled = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function lessonNext() {
   if (!L.order.length) L.order = shuffled(topicCount);
-  L.topic = L.order.pop(); L.line = 0; L.hold = false; L.who = 0;
+  L.topic = L.order.pop(); L.line = 0; L.hold = false; L.who = 0; L.sess = null;
   const now = Date.now(); L.lineAt = now + LINE_MS; L.callAt = now + (24000 + Math.random() * 16000) / K;
   bcast({ t: 'lesson', topic: L.topic, line: 0 });
 }
 function doCall() {
   const now = Date.now(), humans = [...players.values()].filter(p => !p.away);
-  const cells = [...Array(SEATS).keys()].filter(c => busy[c] < now && !humans.some(h => h.cell === c));
-  let human = humans.length && (Math.random() < 0.6 || !cells.length);
+  const cells = [...Array(SEATS).keys()].filter(c => busy[c] < now && ![...players.values()].some(h => h.cell === c));
+  const hands = humans.filter(h => h.hand).sort((a, b) => a.handAt - b.handAt);   // поднятая рука: вызываем первым
+  const human = hands.length > 0 || (humans.length > 0 && (Math.random() < 0.6 || !cells.length));
   if (human) {
-    const h = humans[Math.floor(Math.random() * humans.length)];
-    L.hold = true; L.who = h.id; L.holdUntil = now + 180000 / K;
+    let h = hands[0];
+    if (!h) { // по очереди: тот, кого вызывали давнее всех
+      const m = Math.min(...humans.map(x => x.lastCall)), c = humans.filter(x => x.lastCall === m);
+      h = c[Math.floor(Math.random() * c.length)];
+    }
+    h.lastCall = now; h.hand = false; bcast({ t: 'hand', id: h.id, on: false });
+    L.hold = true; L.who = h.id; L.holdUntil = now + 30000 / K;
+    L.sess = { kind: 'h', id: h.id, nick: h.nick, phase: 'call', k: 0, q: '', pick: '', ok: false, marks: [], at: now };
     bcast({ t: 'call', kind: 'h', id: h.id, topic: L.topic });
   } else if (cells.length) {
     const cell = cells[Math.floor(Math.random() * cells.length)];
     let right = 0; for (let i = 0; i < 5; i++) if (Math.random() < 0.45) right++;
+    const seed2 = Math.floor(Math.random() * 1e9);
     bstars[cell] += right; busy[cell] = now + (right ? 80000 : 120000) / K;
-    L.hold = true; L.who = 0; L.holdUntil = now + 52000 / K;
-    bcast({ t: 'call', kind: 'b', cell, seed: Math.floor(Math.random() * 1e9), right, topic: L.topic });
+    L.hold = true; L.who = 0; L.holdUntil = now + 60000 / K;
+    L.sess = { kind: 'b', cell, seed: seed2, right, topic: L.topic, at: now };
+    bcast({ t: 'call', kind: 'b', cell, seed: seed2, right, topic: L.topic });
   } else L.callAt = now + 10000 / K;
 }
 setInterval(() => {
@@ -47,6 +56,8 @@ setInterval(() => {
   if (now >= L.callAt) { doCall(); return; }
   if (now >= L.lineAt) { if (++L.line >= LINES) { lessonNext(); return; } L.lineAt = now + LINE_MS; bcast({ t: 'lesson', topic: L.topic, line: L.line }); }
 }, 400);
+// «пульс»: клиент по нему замечает, что связь пропала, и переподключается
+setInterval(() => bcast({ t: 'tick' }), 5000);
 
 const fs = require('fs');
 const path = require('path');
@@ -95,7 +106,7 @@ function cleanLook(l) {
   }
   return out;
 }
-const pub = p => ({ id: p.id, nick: p.nick, look: p.look, cell: p.cell, stars: p.stars, x: p.x, z: p.z, ry: p.ry, pt: p.pt, w: p.w, sit: p.sit, act: p.act });
+const pub = p => ({ hand: p.hand, id: p.id, nick: p.nick, look: p.look, cell: p.cell, stars: p.stars, x: p.x, z: p.z, ry: p.ry, pt: p.pt, w: p.w, sit: p.sit, act: p.act });
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const others = (id, m) => { for (const p of players.values()) if (p.id !== id) send(p.ws, m); };
 
@@ -113,10 +124,11 @@ wss.on('connection', ws => {
       if (!free.length) { send(ws, { t: 'full' }); ws.close(); return; }
       me = { ws, id: nextId++, nick: str(m.nick, 14).trim() || 'Игрок', look: cleanLook(m.look),
         cell: free[Math.floor(Math.random() * free.length)], stars: num(m.stars, 0, 9999) | 0,
-        x: 0, z: 0, ry: 0, pt: 0, w: false, sit: true, act: 'сидит за партой', lastChat: 0 };
+        x: 0, z: 0, ry: 0, pt: 0, w: false, hand: false, handAt: 0, lastCall: 0, sit: true, act: 'сидит за партой', lastChat: 0 };
       if (typeof m.topics === 'number') topicCount = Math.max(1, Math.min(200, m.topics | 0));
       send(ws, { t: 'welcome', id: me.id, cell: me.cell, players: [...players.values()].map(pub),
-        seed, variants, bstars, lesson: { topic: L.topic, line: L.line } });
+        seed, variants, bstars, lesson: { topic: L.topic, line: L.line },
+        session: L.hold && L.sess ? { ...L.sess, age: Date.now() - L.sess.at } : null });
       const first = players.size === 0;
       players.set(me.id, me);
       if (first) lessonNext();
@@ -132,11 +144,24 @@ wss.on('connection', ws => {
     } else if (m.t === 'back') {
       me.away = false;
       if (L.hold && L.who === me.id) lessonNext();
+    } else if (m.t === 'hand') {
+      me.hand = !!m.on; me.handAt = Date.now();
+      others(me.id, { t: 'hand', id: me.id, on: me.hand });
+    } else if (m.t === 'bdone') {
+      if (L.hold && L.sess && L.sess.kind === 'b' && L.sess.cell === (m.cell | 0)) lessonNext();
     } else if (m.t === 'q' || m.t === 'ans') {
-      if (L.hold && L.who === me.id)
-        others(me.id, { t: m.t, nick: me.nick, k: num(m.k, 1, 5) | 0, q: str(m.q, 200), pick: str(m.pick, 200), ok: !!m.ok });
+      if (L.hold && L.who === me.id) {
+        const k = num(m.k, 1, 5) | 0, q = str(m.q, 200), pick = str(m.pick, 200), ok = !!m.ok;
+        if (L.sess) {
+          if (m.t === 'q') { if (k === 1) L.sess.marks = []; Object.assign(L.sess, { phase: 'q', k, q }); }
+          else { L.sess.marks.push(ok ? '✓' : '✗'); Object.assign(L.sess, { phase: 'ans', k, q, pick, ok }); }
+        }
+        L.holdUntil = Date.now() + 60000 / K;
+        others(me.id, { t: m.t, nick: me.nick, k, q, pick, ok });
+      }
     } else if (m.t === 'done') {
       const n = num(m.n, 0, 5) | 0;
+      if (L.hold && L.who === me.id) L.holdUntil = Date.now() + 15000 / K;
       others(me.id, { t: 'done', id: me.id, nick: me.nick, n });
       // все ответы неверные: игрок идёт в угол, а урок продолжается без него
       if (n === 0) { me.away = true; if (L.hold && L.who === me.id) lessonNext(); }
