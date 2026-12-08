@@ -288,7 +288,7 @@ cyl(.12,.14,.04,0x39415c,-.05,1.015,.1,td);cyl(.015,.015,.14,0xd4a32a,-.05,1.1,.
 const XS=[-4.4,-2.2,0,2.2,4.4],ZS=[-.3,2.0,4.3],CELLS=[];
 for(let rr=0;rr<3;rr++)for(let c=0;c<5;c++)CELLS.push([c,rr]);
 const SOFT=[0x3d6fb8,0xb84a4a,0x4a9a5a,0xc99a2e,0x7b4fa3];
-function inkNode(parent,x,y,z,len){const g=node(parent,x,y,z),lines=[];for(let j=0;j<6;j++){const l=box(len,.003,.007,0x0b0b0b,0,0,-.1+j*.04,g);l.visible=false;lines.push(l)}return{lines,len}}
+function inkNode(){return null}
 function inkSet(k,prog){if(!k)return;k.lines.forEach((l,j)=>{const v=Math.max(0,Math.min(1,prog-j));l.visible=v>0;l.scale[0]=Math.max(v,.001);l.pos[0]=-(k.len/2)*(1-v)})}
 const INK=[];
 CELLS.forEach(([c,rr],i)=>{const x=XS[c],z=ZS[rr],sz=z+1.05;
@@ -444,20 +444,21 @@ let topic=null,line=0,lineT=0,callT=0,order=[],wp=[],seg=[],wlen=1,callQ=[],walk
 function placeTeacher(x,z,ry){teacher.root.pos=[x,0,z];teacher.root.rot[1]=ry}
 function sit(){cam.pos=[...SEAT];cam.yaw=0;cam.pitch=-.32;mine.visible=true;stand.visible=false;placeTeacher(2.35,-5.2,-.28)}
 function nextTopic(){if(!order.length)order=[...TOPICS].sort(()=>Math.random()-.5);topic=order.pop();line=0;lineT=0;callT=24+Math.random()*16;mode='lesson';teacher.mood(false);showLine()}
-function showLine(){sfx('blip');chalk.redraw(topic.name,topic.talk[line]);say(TEACH,topic.talk[line])}
+function showLine(){sfx('blip');chalk.redraw(topic.name,topic.talk[line]);if(mode==='punish'){bubble.redraw(topic.talk[line]);bub.visible=true;return}say(TEACH,topic.talk[line])}
 function callOut(){const free=bots.filter(b=>b.state==='seat'&&!b.human&&!b.pending);if(free.length&&Math.random()>=.6)callBot(rnd(free));else callPlayer()}
-function callPlayer(){sfx('bell');mode='called';chalk.redraw('К доске!',topic.name);say(TEACH,nick+', к доске! Объясни тему «'+topic.name+'».',[['Идти к доске',()=>{wp=walkPath();seg=wp.slice(1).map((p,i)=>Math.hypot(p[0]-wp[i][0],p[2]-wp[i][2]));wlen=seg.reduce((a,b)=>a+b,0);mode='walk';walkT=0;mine.visible=false;stand.visible=true;$('hint').hidden=true;say(nick,'Иду...')},'main']])}
+function startWalk(){if(mode!=='called')return;wp=walkPath();seg=wp.slice(1).map((p,i)=>Math.hypot(p[0]-wp[i][0],p[2]-wp[i][2]));wlen=seg.reduce((a,b)=>a+b,0);mode='walk';walkT=0;mine.visible=false;stand.visible=true;$('hint').hidden=true;say(nick,'Иду...')}
+function callPlayer(){sfx('bell');mode='called';chalk.redraw('К доске!',topic.name);say(TEACH,nick+', к доске! Объясни тему «'+topic.name+'».');later(startWalk)}
 function faceTeacher(){cam.pos=[...STAND];lookAt([.45,1.55,-2.2]);cam.yaw-=.52;cam.pitch=-.2}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 let quiz=[];
-function ask(){mode='answer';$('card').classList.add('wide');chalk.redraw(topic.name,'Задание '+(step+1)+' из 5');
+function ask(){netSend({t:'q',k:step+1,q:quiz[step][1]});mode='answer';$('card').classList.add('wide');chalk.redraw(topic.name,'Задание '+(step+1)+' из 5');
   const[type,text,...rest]=quiz[step],head='Задание '+(step+1)+' из 5. '+KIND[type];
   const opts=type==='t'?[{t:'Правда',ok:rest[0]},{t:'Неправда',ok:!rest[0]}]:shuffle(rest.map((t,i)=>({t,i,ok:i===0})));
   let next=0,done=false;const chosen=[];
   say(head,text,opts.map(o=>[o.t,e=>{if(done)return;const b=e.currentTarget,all=[...$('opts').children];
-    if(type==='o'){if(o.i===next){next++;chosen.push(o.t);b.disabled=true;b.className='good';$('text').textContent=text+' '+chosen.join(' → ');if(next<rest.length)return;finish(true)}else{b.className='bad';$('text').textContent='Верный порядок: '+rest.join(' → ');finish(false)}}
-    else{all.forEach((x,i)=>{if(opts[i].ok)x.className='good'});if(!o.ok)b.className='bad';finish(o.ok)}
-    function finish(ok){done=true;all.forEach(x=>x.disabled=true);if(ok)right++;sfx(ok?'ok':'bad');teacher.mood(!ok);setTimeout(()=>{step++;step<5?ask():grade()},type==='o'&&!ok?2600:1200)}
+    if(type==='o'){if(o.i===next){next++;chosen.push(o.t);b.disabled=true;b.className='good';$('text').textContent=text+' '+chosen.join(' → ');if(next<rest.length)return;finish(true,chosen.join(' → '))}else{b.className='bad';$('text').textContent='Верный порядок: '+rest.join(' → ');finish(false,[...chosen,o.t].join(' → '))}}
+    else{all.forEach((x,i)=>{if(opts[i].ok)x.className='good'});if(!o.ok)b.className='bad';finish(o.ok,o.t)}
+    function finish(ok,pick){netSend({t:'ans',k:step+1,q:text,pick,ok});done=true;all.forEach(x=>x.disabled=true);if(ok)right++;sfx(ok?'ok':'bad');teacher.mood(!ok);setTimeout(()=>{step++;step<5?ask():grade()},type==='o'&&!ok?2600:1200)}
   }]))}
 let bs=null;
 function callBot(b,seed,right){sfx('bell');mode='bot';b.state='away';teacher.mood(false);chalk.redraw('К доске!',b.name);say(TEACH,b.name+', к доске! Расскажи тему «'+topic.name+'».');
@@ -477,17 +478,20 @@ function botTick(dt){const s=bs,b=s.b;
     s.t-=.0001;s.t-=dt;if(s.t<=0){if(s.n)comeBack(b,true);else toCorner(b);bs=null;afterCall()}}}
 function walkPath(){const ax=SEAT[0]+1.1;return[SEAT,[ax,1.98,SEAT[2]-.2],[ax,1.98,-1.9],[-1.1,1.98,-3.4],STAND]}
 function afterCall(){if(NET.on){mode='lesson';teacher.mood(false);showLine()}else nextTopic()}
-function backButton(){return['Вернуться за парту',()=>{const ax=SEAT[0]+1.1,corner=mode==='punish';
+function goBack(){const ax=SEAT[0]+1.1,corner=mode==='punish';
   wp=corner?[[4.75,1.9,-5.75],[3,1.98,-3.2],[ax,1.98,-1.9],[ax,1.98,SEAT[2]-.2],SEAT]:walkPath().reverse();
   seg=wp.slice(1).map((p,i)=>Math.hypot(p[0]-wp[i][0],p[2]-wp[i][2]));wlen=seg.reduce((a,b)=>a+b,0);
-  cam.pos=[...wp[0]];walkT=0;stand.visible=true;mine.visible=false;$('card').hidden=true;mode='back';if(NET.on)netSend({t:'back'})},'main']}
+  cam.pos=[...wp[0]];walkT=0;stand.visible=true;mine.visible=false;mode='back';say(TEACH,'Садись на своё место.');if(NET.on)netSend({t:'back'})}
 function grade(){sfx(right?'fan':'buzz');netSend({t:'done',n:right});$('card').classList.remove('wide');const n=right,row='★'.repeat(n)+'☆'.repeat(5-n);if(!n){punish();return}
   mode='grade';stars+=n;save();refresh();teacher.mood(n<3);chalk.redraw('Оценка: '+n,row);
-  say(TEACH,['','Одна звезда. Очень плохо!','Две звезды. Надо учить!','Три звезды. Неплохо, но можно лучше.','Четыре звезды. Хорошо, всего одна ошибка.','Пять звёзд! Превосходно, ни одной ошибки.'][n],[backButton()]);
+  say(TEACH,['','Одна звезда. Очень плохо!','Две звезды. Надо учить!','Три звезды. Неплохо, но можно лучше.','Четыре звезды. Хорошо, всего одна ошибка.','Пять звёзд! Превосходно, ни одной ошибки.'][n],[]);later(goBack);
   const d=document.createElement('div');d.className='stars';d.textContent=row;d.setAttribute('aria-label',n+' из 5 звёзд');$('opts').prepend(d)}
 // все 5 заданий неверно: угол на 30 секунд и ни одной звезды
-let wait=0,stT=0;
-function punish(){mode='punish';wait=30;teacher.mood(true);stand.visible=false;cam.pos=[4.75,1.9,-5.75];lookAt([6,1.55,-7]);chalk.redraw('Наказан!',nick+' стоит в углу');say(TEACH,'Все пять ответов неверные! Оценку не получишь. Марш в угол!');countdown()}
+let wait=0,stT=0,autoT=0,autoFn=null;
+function later(fn,sec){autoFn=fn;autoT=sec||3}
+function punish(){mode='grade';teacher.mood(true);chalk.redraw('Наказан!',nick+' идёт в угол');say(TEACH,'Все пять ответов неверные! Оценку не получишь. Марш в угол!');later(startCornerWalk)}
+function startCornerWalk(){wp=[[...cam.pos],[-1.1,1.98,-3.4],[3,1.98,-3.2],[4.75,1.9,-5.75]];seg=wp.slice(1).map((p,i)=>Math.hypot(p[0]-wp[i][0],p[2]-wp[i][2]));wlen=seg.reduce((a,b)=>a+b,0);walkT=0;mode='tocorner'}
+function arriveCorner(){mode='punish';wait=30;stand.visible=false;cam.pos=[4.75,1.9,-5.75];lookAt([6,1.55,-7]);chalk.redraw(topic.name,topic.talk[line]);countdown()}
 function countdown(){$('card').hidden=false;const d=$('opts');d.innerHTML='';const b=document.createElement('button');b.disabled=true;b.textContent='Стоять в углу: '+Math.ceil(wait)+' сек.';d.appendChild(b)}
 
 // ---------- загрузка, никнейм, начало ----------
@@ -529,7 +533,7 @@ function buildSkinUI(){const box=$('rows');box.innerHTML='';
 $('skinBtn').onclick=()=>{mode='skin';$('menu').hidden=true;$('skin').hidden=false;banana.visible=false;teacher.root.visible=false;bub.visible=false;
   kid.root.pos=[-1.1,0,-3.3];kid.arms.forEach(a=>a.rot[0]=0);kid.legs.forEach(l=>l.rot[0]=0);kid.head.rot[2]=0;cam.pos=[-1.1,1.3,-.35];lookAt([-.05,1.1,-3.3]);buildSkinUI()};
 $('skinDone').onclick=()=>{$('skin').hidden=true;teacher.root.visible=true;kid.root.pos=[-1.2,0,-1.4];kid.root.rot[1]=2.4;cam.pos=[3.4,2.5,.9];lookAt([-.2,1.5,-2.2]);save();showMenu()};
-function update(dt){netTick(dt);writeTick(dt);
+function update(dt){netTick(dt);writeTick(dt);if(autoFn){autoT-=dt;if(autoT<=0){const f=autoFn;autoFn=null;f()}}
   time+=dt;botsTick(dt);const d=new Date();hands[0].rot[2]=-(d.getHours()%12+d.getMinutes()/60)*Math.PI/6;hands[1].rot[2]=-d.getMinutes()*Math.PI/30;
   if(mode==='load'){loadScene(dt);return}
   if(mode==='skin'){kid.root.rot[1]=.35+Math.sin(time*.9)*.7;return}
@@ -538,14 +542,15 @@ function update(dt){netTick(dt);writeTick(dt);
   teacher.head.rot[2]=Math.sin(time*1.7)*.04;
   teacher.arms[0].rot[0]=mode==='lesson'?-.8+Math.sin(time*3)*.35:0;
   if(mode==='lesson'&&!NET.on){lineT+=dt;callT-=dt;if(lineT>11){lineT=0;if(line<topic.talk.length-1){line++;showLine()}else if(Math.random()<.35)nextTopic();else{line=0;showLine()}}if(callT<=0)callOut()}
+  if(mode==='punish'&&!NET.on){lineT+=dt;if(lineT>11){lineT=0;line=line<topic.talk.length-1?line+1:0;showLine()}}
   if(mode==='bot'&&bs)botTick(dt);
-  if(mode==='punish'&&wait>0){const was=Math.ceil(wait);wait-=dt;if(wait<=0)say(TEACH,'Всё, наказание окончено. В следующий раз слушай внимательно!',[backButton()]);else if(Math.ceil(wait)!==was)countdown()}
-  if(mode==='back'){if((stT+=dt)>.4){stT=0;sfx('step')}walkT+=dt*2.6/wlen;const u=Math.min(walkT,1);let dd=u*wlen,i=0;while(i<seg.length-1&&dd>seg[i]){dd-=seg[i];i++}const v=Math.min(1,dd/Math.max(seg[i],.001));
+  if(mode==='punish'&&wait>0){const was=Math.ceil(wait);wait-=dt;if(wait<=0){say(TEACH,'Всё, наказание окончено. Выходи из угла.');later(goBack)}else if(Math.ceil(wait)!==was)countdown()}
+  if(mode==='back'||mode==='tocorner'){if((stT+=dt)>.4){stT=0;sfx('step')}walkT+=dt*2.6/wlen;const u=Math.min(walkT,1);let dd=u*wlen,i=0;while(i<seg.length-1&&dd>seg[i]){dd-=seg[i];i++}const v=Math.min(1,dd/Math.max(seg[i],.001));
     cam.pos=wp[i].map((c,j)=>c+(wp[i+1][j]-c)*v);cam.pos[1]+=Math.sin(time*11)*.025;
     const nx=wp[Math.min(i+1,wp.length-1)],[y]=angles(cam.pos,[nx[0],1.6,nx[2]]),sm=Math.min(1,dt*5);
     if(Math.hypot(nx[0]-cam.pos[0],nx[2]-cam.pos[2])>.3)cam.yaw+=Math.atan2(Math.sin(y-cam.yaw),Math.cos(y-cam.yaw))*sm;cam.pitch+=(-.12-cam.pitch)*sm;
-    const t=Math.max(0,Math.min(1,(1-u)*1.5));placeTeacher(2.35-1.9*t,-5.2+3*t,-.28+(Math.atan2(-1.55,-4.2)+.28)*t);
-    if(u>=1){sit();afterCall()}}
+    if(mode==='back'){const t=Math.max(0,Math.min(1,(1-u)*1.5));placeTeacher(2.35-1.9*t,-5.2+3*t,-.28+(Math.atan2(-1.55,-4.2)+.28)*t)}
+    if(u>=1){if(mode==='tocorner')arriveCorner();else{sit();afterCall()}}}
   if(mode==='walk'){if((stT+=dt)>.4){stT=0;sfx('step')}walkT+=dt*2.6/wlen;const u=Math.min(walkT,1);let dd=u*wlen,i=0;while(i<seg.length-1&&dd>seg[i]){dd-=seg[i];i++}const v=Math.min(1,dd/seg[i]);
     cam.pos=wp[i].map((c,j)=>c+(wp[i+1][j]-c)*v);cam.pos[1]+=Math.sin(time*11)*.025;
     const[y,p]=angles(cam.pos,u<.85?[-1.1,1.5,-8]:[.45,1.2,-2.2]);let dy=Math.atan2(Math.sin(y-cam.yaw),Math.cos(y-cam.yaw));const s=Math.min(1,dt*5);cam.yaw+=dy*s;cam.pitch+=(p-cam.pitch)*s;
@@ -614,8 +619,10 @@ function netGot(m){
   else if(m.t==='join'){peers.set(m.p.id,{...m.p,b:null});chatSys(m.p.nick+' зашёл на сервер');sfx('pop');setStatus('Онлайн · игроков: '+(peers.size+1));renderPlayers()}
   else if(m.t==='leave'){chatSys((m.nick||'Игрок')+' вышел с сервера');if(NET.variants&&m.cell!==undefined){NET.variants[m.cell]=m.variant;NET.bstars[m.cell]=0}peerLeave(m.id);setStatus('Онлайн · игроков: '+(peers.size+1));renderPlayers()}
   else if(m.t==='chat'){chatMsg(m.nick,m.text)}
-  else if(m.t==='lesson'){setLesson(m.topic,m.line);if(mode==='lesson'){teacher.mood(false);showLine()}}
+  else if(m.t==='lesson'){setLesson(m.topic,m.line);if(mode==='lesson'||mode==='punish'){teacher.mood(false);showLine()}}
   else if(m.t==='call'){NET.pend=m}
+  else if(m.t==='q'){if(m.k===1)NET.marks=[];if(mode==='lesson'){chalk.redraw(m.nick,'Задание '+m.k+' из 5');say(m.nick+' · задание '+m.k+' из 5',m.q+'  …думает');if(NET.marks&&NET.marks.length){const d=document.createElement('div');d.className='stars';d.textContent=NET.marks.join(' ');$('opts').appendChild(d)}}}
+  else if(m.t==='ans'){NET.marks=NET.marks||[];NET.marks.push(m.ok?'✓':'✗');if(mode==='lesson'){chalk.redraw(m.nick,'Задание '+m.k+' из 5');teacher.mood(!m.ok);sfx(m.ok?'ok':'bad');say(m.nick+' · задание '+m.k+' из 5',m.q+'  →  '+m.pick+(m.ok?' ✓':' ✗'));const d=document.createElement('div');d.className='stars';d.textContent=NET.marks.join(' ');$('opts').appendChild(d)}}
   else if(m.t==='done'){const n=m.n|0;if(mode==='lesson'){chalk.redraw(m.nick+': '+n,'★'.repeat(n)+'☆'.repeat(5-n));teacher.mood(n<3);say(TEACH,n?m.nick+' получает '+n+' '+(n===1?'звезду':n<5?'звезды':'звёзд')+'.':m.nick+' ответил неверно на все вопросы. Марш в угол!')}}
   else if(m.t==='st'){const pe=peers.get(m.id);if(!pe)return;const ch=pe.stars!==m.stars;Object.assign(pe,{x:m.x,z:m.z,ry:m.ry,pt:m.pt,w:m.w,sit:m.sit,act:m.act,stars:m.stars});if(pe.b&&ch){pe.b.stars=m.stars;refresh()}}}
 function occupy(b,pe){b.ci=b.cell;b.inkP=0;inkSet(INK[b.cell],0);b.keep={n:b.name,s:b.stars,l:b.look};b.human=pe.id;b.seated=false;b.stars=pe.stars|0;pe.b=b;dress(b,pe.nick,pe.look);b.p.root.visible=true;refresh();save()}
@@ -639,15 +646,16 @@ function humanTick(b,dt,i){const pe=peers.get(b.human);if(!pe)return;const p=b.p
   const ta=(pe.ry||0)+Math.PI,da=Math.atan2(Math.sin(ta-p.root.rot[1]),Math.cos(ta-p.root.rot[1]));p.root.rot[1]+=da*k2;
   if(d>.05){p.legs.forEach((l,j)=>l.rot[0]=Math.sin(time*9+j*Math.PI)*.6);p.arms.forEach((a,j)=>a.rot[0]=Math.sin(time*9+(j+1)*Math.PI)*.5)}else{p.legs.forEach(l=>l.rot[0]=0);p.arms.forEach(a=>a.rot[0]=0)}
   p.head.rot[1]=0;p.head.rot[0]+=(-(pe.pt||0)*.8-p.head.rot[0])*k;writeAnim(b,false,dt)}
-function myAct(){if(paused)return'в настройках';return({lesson:'сидит за партой',called:'вызван к доске',walk:'идёт к доске',answer:'отвечает у доски',grade:'получает оценку',punish:'стоит в углу',back:'идёт на место'})[mode]||'сидит за партой'}
+function myAct(){if(paused)return'в настройках';return({lesson:'сидит за партой',called:'вызван к доске',walk:'идёт к доске',answer:'отвечает у доски',grade:'получает оценку',punish:'стоит в углу',back:'идёт на место',tocorner:'идёт в угол'})[mode]||'сидит за партой'}
 const TYP={t:0,prog:0};
 function writeTick(dt){if(TYP.t>0)TYP.t-=dt}
 function netTick(dt){
   if(wantCell!=null){if(wantCell===pc)wantCell=null;else if(mode==='lesson'){const b=bots.find(q=>q.cell===wantCell);if(b&&b.state==='seat'&&!b.human&&!b.walk){const old=pc;pc=b.cell;b.cell=old;const[c,rr]=CELLS[old];b.x=XS[c];b.sz=ZS[rr]+1.05;b.aisle=b.x+1.1;pose(b,'sit');setSeat(pc);wantCell=null;sit()}}}
   if(NET.on&&!NET.rosterOk&&wantCell==null&&mode==='lesson'){applyRoster();NET.rosterOk=true}
+  if(NET.pend&&mode==='punish'){const m=NET.pend;NET.pend=null;if(m.kind==='b'){const b=bots.find(q=>q.cell===m.cell);if(b&&!b.human){b.stars+=m.right;refresh()}}}
   if(NET.pend&&mode==='lesson'){if(applyCall(NET.pend))NET.pend=null}
   for(const pe of peers.values())if(!pe.b&&wantCell==null&&NET.rosterOk){const b=bots.find(q=>q.cell===pe.cell);if(b&&b.state==='seat'&&!b.walk&&!b.human)occupy(b,pe)}
-  if(NET.on){NET.t-=dt;if(NET.t<=0){NET.t=.2;const st=['walk','answer','grade','punish','back'].includes(mode);netSend({t:'st',x:+cam.pos[0].toFixed(2),z:+cam.pos[2].toFixed(2),ry:+cam.yaw.toFixed(2),sit:!st,pt:+cam.pitch.toFixed(2),w:TYP.t>0,act:myAct(),stars})}}
+  if(NET.on){NET.t-=dt;if(NET.t<=0){NET.t=.2;const st=['walk','answer','grade','punish','back','tocorner'].includes(mode);netSend({t:'st',x:+cam.pos[0].toFixed(2),z:+cam.pos[2].toFixed(2),ry:+cam.yaw.toFixed(2),sit:!st,pt:+cam.pitch.toFixed(2),w:TYP.t>0,act:myAct(),stars})}}
   NET.pl-=dt;if(NET.pl<=0){NET.pl=1;if(!$('plbox').hidden)renderPlayers()}}
 function renderPlayers(){const on=NET.on;$('plst').textContent=on?'Сервер: онлайн · игроков '+(peers.size+1):NET.msg;
   const rows=[{n:nick+' (ты)',a:myAct(),s:stars}];for(const pe of peers.values())rows.push({n:pe.nick,a:pe.act||'сидит за партой',s:pe.stars|0,pe});

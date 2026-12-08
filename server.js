@@ -25,7 +25,7 @@ function lessonNext() {
   bcast({ t: 'lesson', topic: L.topic, line: 0 });
 }
 function doCall() {
-  const now = Date.now(), humans = [...players.values()];
+  const now = Date.now(), humans = [...players.values()].filter(p => !p.away);
   const cells = [...Array(SEATS).keys()].filter(c => busy[c] < now && !humans.some(h => h.cell === c));
   let human = humans.length && (Math.random() < 0.6 || !cells.length);
   if (human) {
@@ -130,9 +130,16 @@ wss.on('connection', ws => {
       const text = str(m.text, 80).trim();
       if (text) others(me.id, { t: 'chat', id: me.id, nick: me.nick, text });
     } else if (m.t === 'back') {
+      me.away = false;
       if (L.hold && L.who === me.id) lessonNext();
+    } else if (m.t === 'q' || m.t === 'ans') {
+      if (L.hold && L.who === me.id)
+        others(me.id, { t: m.t, nick: me.nick, k: num(m.k, 1, 5) | 0, q: str(m.q, 200), pick: str(m.pick, 200), ok: !!m.ok });
     } else if (m.t === 'done') {
-      others(me.id, { t: 'done', id: me.id, nick: me.nick, n: num(m.n, 0, 5) | 0 });
+      const n = num(m.n, 0, 5) | 0;
+      others(me.id, { t: 'done', id: me.id, nick: me.nick, n });
+      // все ответы неверные: игрок идёт в угол, а урок продолжается без него
+      if (n === 0) { me.away = true; if (L.hold && L.who === me.id) lessonNext(); }
     } else if (m.t === 'st') {
       me.x = num(m.x, -20, 20); me.z = num(m.z, -20, 20); me.ry = num(m.ry, -1000, 1000);
       me.pt = num(m.pt, -3, 3); me.w = !!m.w;
