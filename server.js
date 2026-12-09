@@ -57,7 +57,7 @@ const tm2 = setInterval(() => {
   if (now >= L.lineAt) { if (++L.line >= LINES) { lessonNext(); return; } L.lineAt = now + LINE_MS; bcast({ t: 'lesson', topic: L.topic, line: L.line }); }
 }, 400);
 const timer = setInterval(() => { if (players.size) bcast({ t: 'tick' }); }, 5000);
-return { players, variants, bstars, busy, L, bcast, others, lessonNext, get seed() { return seed; },
+return { lastYell: 0, players, variants, bstars, busy, L, bcast, others, lessonNext, get seed() { return seed; },
   setTopics(n) { topicCount = n; }, stop() { clearInterval(timer); clearInterval(tm2); } };
 }
 const fs = require('fs');
@@ -171,6 +171,16 @@ wss.on('connection', ws => {
       R.others(me.id, { t: 'done', id: me.id, nick: me.nick, n });
       // все ответы неверные: игрок идёт в угол, а урок продолжается без него
       if (n === 0) { me.away = true; if (R.L.hold && R.L.who === me.id) R.lessonNext(); }
+    } else if (m.t === 'pk') {
+      const v3 = x => Array.isArray(x) && x.length === 3 && x.every(n => typeof n === 'number' && isFinite(n));
+      if (v3(m.p) && v3(m.v)) R.others(me.id, { t: 'pk', p: m.p.map(n => num(n, -30, 30)), v: m.v.map(n => num(n, -40, 40)) });
+    } else if (m.t === 'prank' && m.k === 'teacher') {
+      // учитель кричит на весь класс; если кто-то отвечает у доски, он игнорирует; через 2 секунды урок продолжается
+      const now = Date.now();
+      if (!R.L.hold && now - (R.lastYell || 0) > 2500) {
+        R.lastYell = now; R.L.lineAt += 2400 / K; R.L.callAt += 2400 / K;
+        R.bcast({ t: 'yell', x: Math.random() < 0.5 ? 'КТО ЭТО СДЕЛАЛ?!?' : 'ПРЕКРАТИТЕ!!!' });
+      }
     } else if (m.t === 'st') {
       me.x = num(m.x, -20, 20); me.z = num(m.z, -20, 20); me.ry = num(m.ry, -1000, 1000);
       me.pt = num(m.pt, -3, 3); me.w = !!m.w;

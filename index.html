@@ -46,6 +46,21 @@ input{width:100%;box-sizing:border-box;font:600 17px var(--body);text-align:cent
 #plBtn{pointer-events:auto;height:30px;box-sizing:border-box;background:var(--board);color:var(--chalk);border:2px solid var(--ink);border-radius:8px;padding:3px 10px;font:600 12px/1.3 inherit;font-family:inherit;cursor:pointer}
 #plbox{background:rgba(20,26,40,.62);border-radius:7px;padding:5px 7px;font-size:11px;line-height:1.3;color:#fff;max-height:150px;overflow:auto}
 #plst{color:#ffe27a;margin-bottom:3px}.pr{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-top:1px solid rgba(255,255,255,.15);cursor:pointer}.pr span:first-child{font-weight:700;color:#8fe3ff;overflow-wrap:anywhere}.pr span:last-child{color:#d9deea;text-align:right}
+#yell{position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;max-width:70%;text-align:center;background:#c0392b;color:#fff;font-weight:700;font-size:14px;padding:6px 14px;border:3px solid #14202a;border-radius:10px}#yell.big{font-size:17px;font-weight:900;background:#8e1b10;animation:ysh .18s infinite}@keyframes ysh{0%,100%{transform:translateX(-50%) rotate(-1.2deg)}50%{transform:translateX(-50%) rotate(1.2deg)}}
+#prank{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
+#prank>*{pointer-events:auto}
+#coins{background:#e8b923;color:#222;border:2px solid var(--ink);border-radius:8px;padding:1px 8px;font:700 11px/1.4 inherit;font-family:inherit}
+#pkBtn{height:30px;box-sizing:border-box;background:var(--board);color:var(--chalk);border:2px solid var(--ink);border-radius:8px;padding:3px 12px;font:600 12px/1.3 inherit;font-family:inherit;cursor:pointer}
+#plist{width:222px;max-width:60vw;max-height:min(40vh,120px);display:flex;flex-direction:column;box-sizing:border-box;background:#444;border:3px solid #2a2a2a;border-radius:8px;overflow:hidden}
+#plist:not(.open) #plBody{display:none}#plist:not(.open){max-height:none}#plHead{cursor:pointer}#plClose{pointer-events:none;transition:transform .15s;transform:rotate(180deg)}#plist.open #plClose{transform:none}
+#plHead{display:flex;justify-content:space-between;align-items:center;padding:2px 6px 1px;flex:none}
+#plHead b{color:#fff;font:800 13px/1.1 inherit;font-family:inherit;-webkit-text-stroke:3px #111;paint-order:stroke fill;text-shadow:0 1px 0 #111}
+#plClose{width:20px;height:20px;border-radius:50%;border:0;background:#000;color:#fff;font:900 12px/1 inherit;font-family:inherit;padding:0;cursor:pointer;display:grid;place-items:center;padding-top:4px}
+#plBody{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:3px 6px 6px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+.pk.soon{cursor:default;font-weight:600}
+.pk{display:flex;gap:8px;justify-content:space-between;align-items:center;flex:none;border:2px solid var(--ink);border-radius:8px;padding:4px 8px;font:700 11px/1.2 inherit;font-family:inherit;cursor:pointer;background:#2f7de1;color:#fff}
+.pk span{white-space:nowrap}.pk i{white-space:nowrap;font-style:normal;background:rgba(0,0,0,.25);border-radius:6px;padding:1px 6px}
+.pk.off{background:#8a8f98;color:#d9dce1;cursor:default}.pk.cd{opacity:.55}
 #chatBtn{pointer-events:auto;position:relative;height:30px;box-sizing:border-box;background:var(--board);color:var(--chalk);border:2px solid var(--ink);border-radius:8px;padding:3px 10px;font:600 12px/1.3 inherit;font-family:inherit;cursor:pointer}
 #dot{position:absolute;right:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#ff4d4d;border:2px solid #fff}
 #cbox{display:flex;flex-direction:column;gap:3px}
@@ -62,7 +77,7 @@ input{width:100%;box-sizing:border-box;font:600 17px var(--body);text-align:cent
 #hud{padding-inline:max(16px,env(safe-area-inset-top,0px))}
 #bottom{top:48px;bottom:8px;justify-content:flex-end;align-items:flex-end}
 #card{width:min(270px,40%);max-height:100%}
-#hint{top:auto;bottom:10px;text-align:left}
+#hint{top:auto;bottom:10px;text-align:left;padding-left:270px}
 #load{padding-block:14px}
 h1 br{display:none}
 #menu{overflow:auto}
@@ -98,8 +113,11 @@ h1 br{display:none}
   <div id="skin" class="layer" hidden><div id="skinPanel"><h2>Твой скин</h2><div id="rows"></div><button id="skinDone" class="main">Готово</button></div></div>
   <div id="hud" class="layer" hidden><div style="display:flex;gap:6px;align-items:flex-start"><div class="chip" id="name"></div><button id="chatBtn" type="button">Чат ▸<i id="dot" hidden></i></button><button id="plBtn" type="button">Игроки ▸</button></div><div class="chip" id="score"></div></div>
   <div id="chat" hidden><div id="plbox" hidden><div id="plst"></div><div id="plrows"></div></div><div id="cbox" hidden><div id="log"></div><form id="cform" autocomplete="off"><input id="cin" maxlength="80" placeholder="Написать в чат..." aria-label="Чат"><button>›</button></form></div></div>
+  <div id="hint" class="layer" hidden style="display:none"></div>
+  <div id="yell" hidden></div>
+  <div id="prank" hidden><div id="coins">🪙 <b id="coinN">0</b></div><div id="plist"><div id="plHead"><b>Пранки</b><button id="plClose" type="button" aria-label="Закрыть">^</button></div><div id="plBody"><button id="pkPaper" class="pk" type="button"><span>📄 Кидать бумажку</span><i>🪙 10</i></button></div></div></div>
   <div id="pause" class="layer" hidden><div id="pbox"><h2>Настройки</h2><label>Звуки <b id="pSfx"></b><input id="vSfx" type="range" min="0" max="100"></label><label>Музыка <b id="pMus"></b><input id="vMus" type="range" min="0" max="100"></label><div id="srvSt" style="font-size:11px"></div><div class="row2"><button id="pBack" class="main" type="button">Продолжить</button><button id="pMenu" type="button">В меню</button></div></div></div>
-  <div id="hint" class="layer" hidden><span>Проведи по экрану, чтобы осмотреться</span></div>
+  
   <div id="bottom" class="layer" hidden><div id="card" aria-live="polite"><div id="who"></div><div id="text"></div><div id="opts"></div></div></div>
   <div id="err" class="layer" hidden>Этот браузер не смог запустить 3D.</div>
 </div>
@@ -486,17 +504,52 @@ function callPlayer(){sfx('bell');mode='called';chalk.redraw('К доске!',to
 function faceTeacher(){cam.pos=[...STAND];lookAt([.45,1.55,-2.2]);cam.yaw-=.52;cam.pitch=-.2}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 let quiz=[];
-function ask(){netSend({t:'q',k:step+1,q:quiz[step][1]});mode='answer';$('card').classList.add('wide');chalk.redraw(topic.name,'Задание '+(step+1)+' из 5');
+
+// ---------- пранки ----------
+let coins=10,yellT=0;try{const c=localStorage.getItem('besit_coins');if(c!==null)coins=Math.max(0,c|0)}catch(e){}
+function addCoins(n){coins+=n;try{localStorage.setItem('besit_coins',coins)}catch(e){}pkUI()}
+const PRICE={paper:10};let pkCd=0,pkMode='';
+function pkUI(){$('coinN').textContent=coins;$('pkPaper').classList.toggle('off',coins<PRICE.paper);$('pkPaper').classList.toggle('cd',pkCd>0)}
+$('plHead').onclick=()=>{$('plist').classList.toggle('open')};
+$('pkPaper').onclick=()=>{if(pkCd>0||coins<PRICE.paper||!(mode==='lesson'||mode==='punish'))return;addCoins(-PRICE.paper);pkCd=1;pkUI();throwPaper()};
+const papers=[];
+function camFwd(){const cp=Math.cos(cam.pitch);return[-Math.sin(cam.yaw)*cp,Math.sin(cam.pitch),-Math.cos(cam.yaw)*cp]}
+function spawnPaper(p,v,vis){const o=mesh(sphereGeo(),0xfdfdf5,p[0],p[1],p[2]);o.scale=[.13,.11,.12];papers.push({o,v:[...v],life:2.6,vis})}
+function throwPaper(){const f=camFwd(),p=[cam.pos[0]+f[0]*.35,cam.pos[1]-.12+f[1]*.35,cam.pos[2]+f[2]*.35],v=f.map(x=>x*13);v[1]+=1.2;sfx('blip');spawnPaper(p,v,false);netSend({t:'pk',p:p.map(x=>+x.toFixed(2)),v:v.map(x=>+x.toFixed(2))})}
+function teacherBusy(){return !!bs||['walk','answer','called','grade','back','tocorner'].includes(mode)}
+function paperHit(pp){const [x,y,z]=pp.o.pos,tp=teacher.root.pos;
+  if(Math.hypot(x-tp[0],z-tp[2])<.4&&y>1.55&&y<2.4){if(!pp.vis){if(NET.on)netSend({t:'prank',k:'teacher'});else if(!teacherBusy()&&yellT<=0)yellTeacher()}return true}
+  if(pp.vis)return false;
+  for(const b of bots){if(b.state!=='seat'||b.human||b.walk)continue;const r=b.p.root.pos;if(Math.hypot(x-r[0],z-r[2])<.35&&y>r[1]+.3&&y<r[1]+1.5){b.turnT=1.4;b.turnTo=Math.atan2(cam.pos[0]-r[0],cam.pos[2]-r[2]);b.turned=true;sfx('bad');return true}}
+  return false}
+function pranksTick(dt){
+  if(pkCd>0){pkCd-=dt;if(pkCd<=0){pkCd=0;pkUI()}}
+  for(let i=papers.length-1;i>=0;i--){const pp=papers[i],o=pp.o;pp.life-=dt;pp.v[1]-=9.8*dt;for(let k=0;k<3;k++)o.pos[k]+=pp.v[k]*dt;o.rot[0]+=dt*9;o.rot[2]+=dt*6;
+    let gone=pp.life<=0||o.pos[1]<.04||o.pos[1]>3.4||Math.abs(o.pos[0])>9||o.pos[2]>9||o.pos[2]<-8;
+    if(!gone&&paperHit(pp))gone=true;
+    if(gone){const j=scene.kids.indexOf(o);if(j>=0)scene.kids.splice(j,1);papers.splice(i,1)}}
+  for(const b of bots){if(!b.turned)continue;const r=b.p.root;if(b.state!=='seat'||b.human||b.walk){b.turned=false;continue}
+    const tg=b.turnT>0?b.turnTo:Math.PI;if(b.turnT>0)b.turnT-=dt;let d=Math.atan2(Math.sin(tg-r.rot[1]),Math.cos(tg-r.rot[1]));r.rot[1]+=d*Math.min(1,dt*10);
+    if(b.turnT<=0&&Math.abs(d)<.03){r.rot[1]=Math.PI;b.turned=false}}
+  if(yellT>0){yellT-=dt;if(yellT<=0){teacher.mood(false);if(mode!=='punish')bub.visible=false;if(mode==='lesson'||mode==='punish')showLine()}}
+  const vis=mode==='lesson'||mode==='punish';if($('prank').hidden===vis){$('prank').hidden=!vis;if(!vis)$('plist').classList.remove('open')}
+  if(vis&&pkMode!==mode+coins){pkMode=mode+coins;pkUI()}}
+function yellTeacher(text){text=text||(Math.random()<.5?'КТО ЭТО СДЕЛАЛ?!?':'ПРЕКРАТИТЕ!!!');yellT=2;teacher.mood(true);sfx('buzz');bubble.redraw(text);bub.visible=true;chalk.redraw('Тишина!!!',text);if(mode==='lesson')say(TEACH,text)}
+pkUI();
+let qLive=false,idleT=0,idleS=0,cornerWait=30;
+function hideYell(){$('yell').hidden=true}
+function yell(t,big){const y=$('yell');y.textContent=t;y.className=big?'big':'';y.hidden=false}
+function ask(){qLive=true;idleT=0;idleS=0;hideYell();netSend({t:'q',k:step+1,q:quiz[step][1]});mode='answer';$('card').classList.add('wide');chalk.redraw(topic.name,'Задание '+(step+1)+' из 5');
   const[type,text,...rest]=quiz[step],head='Задание '+(step+1)+' из 5. '+KIND[type];
   const opts=type==='t'?[{t:'Правда',ok:rest[0]},{t:'Неправда',ok:!rest[0]}]:shuffle(rest.map((t,i)=>({t,i,ok:i===0})));
   let next=0,done=false;const chosen=[];
-  say(head,text,opts.map(o=>[o.t,e=>{if(done)return;const b=e.currentTarget,all=[...$('opts').children];
+  say(head,text,opts.map(o=>[o.t,e=>{if(done)return;idleT=0;idleS=0;hideYell();const b=e.currentTarget,all=[...$('opts').children];
     if(type==='o'){if(o.i===next){next++;chosen.push(o.t);b.disabled=true;b.className='good';$('text').textContent=text+' '+chosen.join(' → ');if(next<rest.length)return;finish(true,chosen.join(' → '))}else{b.className='bad';$('text').textContent='Верный порядок: '+rest.join(' → ');finish(false,[...chosen,o.t].join(' → '))}}
     else{all.forEach((x,i)=>{if(opts[i].ok)x.className='good'});if(!o.ok)b.className='bad';finish(o.ok,o.t)}
-    function finish(ok,pick){netSend({t:'ans',k:step+1,q:text,pick,ok});done=true;all.forEach(x=>x.disabled=true);if(ok)right++;sfx(ok?'ok':'bad');teacher.mood(!ok);setTimeout(()=>{step++;step<5?ask():grade()},(type==='o'&&!ok?2600:1200)+(step===4?1200:0))}
+    function finish(ok,pick){qLive=false;hideYell();netSend({t:'ans',k:step+1,q:text,pick,ok});done=true;all.forEach(x=>x.disabled=true);if(ok)right++;sfx(ok?'ok':'bad');teacher.mood(!ok);setTimeout(()=>{step++;step<5?ask():grade()},(type==='o'&&!ok?2600:1200)+(step===4?1200:0))}
   }]))}
 let bs=null;
-function callBot(b,seed,right){tBoard=true;sfx('bell');mode='bot';b.state='away';teacher.mood(false);chalk.redraw('К доске!',b.name);say(TEACH,b.name+', к доске! Расскажи тему «'+topic.name+'».');
+function callBot(b,seed,right){sfx('bell');mode='bot';b.state='away';teacher.mood(false);chalk.redraw('К доске!',b.name);say(TEACH,b.name+', к доске! Расскажи тему «'+topic.name+'».');
   bs={b,stage:'walk',t:0,step:0,right:0,marks:[],quiz:[],n:0};if(seed!==undefined){bs.rng=mul32(seed);bs.mask=sshuf([0,1,2,3,4].map(i=>i<right),bs.rng)}pose(b,'stand');goto(b,[[b.aisle,b.sz],[b.aisle,-1.9],[-1.1,-3.4],[-2.2,-6.1]],()=>{b.p.root.rot[1]=0})}
 function botAnswer(q,force,rg){const R=rg||Math.random,[t,,...rs]=q;let ok,pick;
   if(t==='t'){let g=R()<.5;if(force!==undefined)g=force?rs[0]:!rs[0];ok=g===rs[0];pick=g?'Правда':'Неправда'}
@@ -518,15 +571,15 @@ function goBack(){const ax=SEAT[0]+1.1,corner=mode==='punish';
   seg=wp.slice(1).map((p,i)=>Math.hypot(p[0]-wp[i][0],p[2]-wp[i][2]));wlen=seg.reduce((a,b)=>a+b,0);
   cam.pos=[...wp[0]];walkT=0;stand.visible=true;mine.visible=false;mode='back';say(TEACH,'Садись на своё место.');if(NET.on)netSend({t:'back'})}
 function grade(){sfx(right?'fan':'buzz');netSend({t:'done',n:right});$('card').classList.remove('wide');const n=right,row='★'.repeat(n)+'☆'.repeat(5-n);if(!n){punish();return}
-  mode='grade';stars+=n;save();refresh();teacher.mood(n<3);chalk.redraw('Оценка: '+n,row);
+  mode='grade';stars+=n;addCoins(n*5);save();refresh();teacher.mood(n<3);chalk.redraw('Оценка: '+n,row);
   say(TEACH,['','Одна звезда. Очень плохо!','Две звезды. Надо учить!','Три звезды. Неплохо, но можно лучше.','Четыре звезды. Хорошо, всего одна ошибка.','Пять звёзд! Превосходно, ни одной ошибки.'][n],[]);later(goBack);
   const d=document.createElement('div');d.className='stars';d.textContent=row;d.setAttribute('aria-label',n+' из 5 звёзд');$('opts').prepend(d)}
 // все 5 заданий неверно: угол на 30 секунд и ни одной звезды
 let wait=0,stT=0,autoT=0,autoFn=null,wdM='',wdT=0;
 function later(fn,sec){autoFn=fn;autoT=sec||3}
-function punish(){mode='grade';teacher.mood(true);chalk.redraw('Наказан!',nick+' идёт в угол');say(TEACH,'Все пять ответов неверные! Оценку не получишь. Марш в угол!');later(startCornerWalk)}
+function punish(idle){mode='grade';teacher.mood(true);chalk.redraw('Наказан!',nick+(idle?' в углу на 1 минуту':' идёт в угол'));say(TEACH,idle?'Ты молчишь! Марш в угол на целую минуту!':'Все пять ответов неверные! Оценку не получишь. Марш в угол!');if(idle)cornerWait=60;later(startCornerWalk)}
 function startCornerWalk(){wp=[[...cam.pos],[-1.1,1.98,-3.4],[3,1.98,-3.2],[4.75,1.9,-5.75]];seg=wp.slice(1).map((p,i)=>Math.hypot(p[0]-wp[i][0],p[2]-wp[i][2]));wlen=seg.reduce((a,b)=>a+b,0);walkT=0;mode='tocorner'}
-function arriveCorner(){mode='punish';wait=30;stand.visible=false;cam.pos=[4.75,1.9,-5.75];lookAt([6,1.55,-7]);chalk.redraw(topic.name,topic.talk[line]);countdown()}
+function arriveCorner(){mode='punish';wait=cornerWait;cornerWait=30;stand.visible=false;cam.pos=[4.75,1.9,-5.75];lookAt([6,1.55,-7]);chalk.redraw(topic.name,topic.talk[line]);countdown()}
 function countdown(){$('card').hidden=false;const d=$('opts');d.innerHTML='';const b=document.createElement('button');b.disabled=true;b.textContent='Стоять в углу: '+Math.ceil(wait)+' сек.';d.appendChild(b)}
 
 // ---------- загрузка, никнейм, начало ----------
@@ -573,7 +626,11 @@ function update(dt){netTick(dt);writeTick(dt);if(autoFn){autoT-=dt;if(autoT<=0){
   if(mode==='load'){loadScene(dt);return}
   if(mode==='skin'){kid.root.rot[1]=.35+Math.sin(time*.9)*.7;return}
   if(mode==='menu')return;
-  if(mode==='lesson'||mode==='bot'||mode==='punish'||mode==='tocorner'){const k=Math.min(1,dt*1.8),tx=tBoard?.45:2.35,tz=tBoard?-2.2:-5.2,tr=tBoard?Math.atan2(-1.55,-4.2):-.28,r=teacher.root;r.pos[0]+=(tx-r.pos[0])*k;r.pos[2]+=(tz-r.pos[2])*k;r.rot[1]+=(tr-r.rot[1])*k}
+  pranksTick(dt);
+  if(mode==='answer'&&qLive){idleT+=dt;
+    if(idleT>=30){qLive=false;hideYell();sfx('buzz');netSend({t:'done',n:0});$('card').classList.remove('wide');punish(true)}
+    else if(idleT>=20&&idleS<2){idleS=2;sfx('buzz');teacher.mood(true);yell('УЧИТЕЛЬ ОРЁТ: ОТВЕЧАЙ НЕМЕДЛЕННО!!!',1)}
+    else if(idleT>=10&&idleS<1){idleS=1;teacher.mood(true);yell('Учитель злится: ну что ты молчишь?',0)}}
   if(mode!==wdM){wdM=mode;wdT=0}else wdT+=dt;
   if(wdT>15&&mode==='called'&&!autoFn){wdT=0;startWalk()}
   else if(wdT>14&&mode==='grade'&&!autoFn){wdT=0;goBack()}
@@ -584,8 +641,8 @@ function update(dt){netTick(dt);writeTick(dt);if(autoFn){autoT-=dt;if(autoT<=0){
   {const d=Math.hypot(cam.pos[0]-teacher.root.pos[0],cam.pos[2]-teacher.root.pos[2]),k=Math.max(.9,Math.min(1.45,d/5));bub.scale=[k,k,k];bub.rot[1]=cam.yaw-teacher.root.rot[1]}
   teacher.head.rot[2]=Math.sin(time*1.7)*.04;
   teacher.arms[0].rot[0]=mode==='lesson'?-.8+Math.sin(time*3)*.35:0;
-  if(mode==='lesson'&&!NET.on){lineT+=dt;callT-=dt;if(lineT>11){lineT=0;if(line<topic.talk.length-1){line++;showLine()}else if(Math.random()<.35)nextTopic();else{line=0;showLine()}}if(callT<=0)callOut()}
-  if(mode==='punish'&&!NET.on){lineT+=dt;if(lineT>11){lineT=0;line=line<topic.talk.length-1?line+1:0;showLine()}}
+  if(mode==='lesson'&&!NET.on&&yellT<=0){lineT+=dt;callT-=dt;if(lineT>11){lineT=0;if(line<topic.talk.length-1){line++;showLine()}else if(Math.random()<.35)nextTopic();else{line=0;showLine()}}if(callT<=0)callOut()}
+  if(mode==='punish'&&!NET.on&&yellT<=0){lineT+=dt;if(lineT>11){lineT=0;line=line<topic.talk.length-1?line+1:0;showLine()}}
   if(mode==='bot'&&bs)botTick(dt);
   if(mode==='punish'&&wait>0){const was=Math.ceil(wait);wait-=dt;if(wait<=0){say(TEACH,'Всё, наказание окончено. Выходи из угла.');later(goBack)}else if(Math.ceil(wait)!==was)countdown()}
   if(mode==='back'||mode==='tocorner'){if((stT+=dt)>.4){stT=0;sfx('step')}walkT+=dt*2.6/wlen;const u=Math.min(walkT,1);let dd=u*wlen,i=0;while(i<seg.length-1&&dd>seg[i]){dd-=seg[i];i++}const v=Math.min(1,dd/Math.max(seg[i],.001));
@@ -667,6 +724,8 @@ function netGot(m){
   else if(m.t==='chat'){chatMsg(m.nick,m.text)}
   else if(m.t==='lesson'){tBoard=false;setLesson(m.topic,m.line);if(mode==='lesson'||mode==='punish'){teacher.mood(false);showLine()}}
   else if(m.t==='call'){NET.pend=m}
+  else if(m.t==='yell'){if(mode==='lesson'||mode==='punish')yellTeacher(m.x)}
+  else if(m.t==='pk'){if(Array.isArray(m.p)&&Array.isArray(m.v)&&papers.length<30)spawnPaper(m.p.map(Number),m.v.map(Number),true)}
   else if(m.t==='hand'){const pe=peers.get(m.id);if(pe)pe.hand=!!m.on}
   else if(m.t==='tick'){}
   else if(m.t==='q'){if(m.k===1)NET.marks=[];if(mode==='lesson'){chalk.redraw(m.nick,'Задание '+m.k+' из 5');say(m.nick+' · задание '+m.k+' из 5',m.q+'  …думает');if(NET.marks&&NET.marks.length){const d=document.createElement('div');d.className='stars';d.textContent=NET.marks.join(' ');$('opts').appendChild(d)}}}
@@ -682,7 +741,7 @@ function peerLeave(id,quiet){const pe=peers.get(id);peers.delete(id);if(!pe||!pe
   b.p.root.visible=true;refresh();save()}
 function setLesson(ti,ln){topic=TOPICS[ti%TOPICS.length];line=Math.min(ln|0,topic.talk.length-1);lineT=0}
 function applyCall(m){
-  if(m.kind==='h'){if(m.id===NET.id){callPlayer();return true}const pe=peers.get(m.id);if(!pe)return true;tBoard=true;chalk.redraw(pe.nick,'Идёт к доске...');teacher.mood(false);sfx('bell');say(TEACH,pe.nick+', к доске! Объясни тему «'+topic.name+'».');return true}
+  if(m.kind==='h'){if(m.id===NET.id){callPlayer();return true}const pe=peers.get(m.id);if(!pe)return true;chalk.redraw(pe.nick,'Идёт к доске...');teacher.mood(false);sfx('bell');say(TEACH,pe.nick+', к доске! Объясни тему «'+topic.name+'».');return true}
   const b=bots.find(q=>q.cell===m.cell);if(!b||b.human)return true;if(b.state!=='seat'||b.walk)return false;callBot(b,m.seed,m.right);return true}
 function writeAnim(b,on,dt,hand){const p=b.p;p.pen.visible=on;const r=p.arms[1];if(hand&&!on){r.rot[0]=-2.9+Math.sin(time*6)*.12;r.rot[2]=.25;b.wasW=true;b.inkP=0}else if(on){r.rot[0]=-1.15+Math.sin(time*16)*.05;r.rot[2]=.13+Math.sin(time*9)*.1;b.inkP=(b.inkP||0)+dt*.45;if(b.inkP>7)b.inkP=0}else if(b.wasW){r.rot[0]=-1.1;r.rot[2]=.13}b.wasW=on||!!hand;inkSet(INK[b.cell],b.inkP||0)}
 function humanTick(b,dt,i){const pe=peers.get(b.human);if(!pe)return;const p=b.p,k=Math.min(1,dt*8);
@@ -713,8 +772,8 @@ function joinSession(q){
     if(q.phase==='ans'){NET.marks.pop();netGot({t:'ans',nick:nk,k:q.k,q:q.q,pick:q.pick,ok:q.ok})}
     else{if(q.k>1)NET.marks=NET.marks.slice(0,q.k-1);netGot({t:'q',nick:nk,k:q.k,q:q.q})}}}
 function renderPlayers(){const on=NET.on;$('plst').textContent=on?'Сервер: онлайн · игроков '+(peers.size+1):NET.msg;
-  const rows=[{n:nick+' (ты)',a:myAct(),s:stars}];for(const pe of peers.values())rows.push({n:pe.nick,a:pe.act||'сидит за партой',s:pe.stars|0,pe});
-  const box=$('plrows');box.innerHTML='';for(const r of rows){const d=document.createElement('div');d.className='pr';d.innerHTML='<span>'+esc(r.n)+'</span><span>'+esc(r.a)+' · ★'+r.s+'</span>';
+  const rows=[{n:nick+' (ты)',a:'',s:stars}];for(const pe of peers.values())rows.push({n:pe.nick,a:'',s:pe.stars|0,pe});
+  const box=$('plrows');box.innerHTML='';for(const r of rows){const d=document.createElement('div');d.className='pr';d.innerHTML='<span>'+esc(r.n)+'</span><span>★ '+r.s+'</span>';
     if(r.pe)d.onclick=()=>{const b=r.pe.b;if(b&&free()){const q=b.p.root.pos;[cam.yaw,cam.pitch]=angles(cam.pos,[q[0],1.4,q[2]])}};box.appendChild(d)}
   $('plBtn').textContent=($('plbox').hidden?'Игроки ▸':'Игроки ▾')+(on?' '+(peers.size+1):'')}
 function frame(now){const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;AU.track=mode==='load'?'load':mode==='menu'||mode==='skin'?'menu':null;update(paused?0:dt);followBody();render();requestAnimationFrame(frame)}
