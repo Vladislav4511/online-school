@@ -511,7 +511,8 @@ function addCoins(n){coins+=n;try{localStorage.setItem('besit_coins',coins)}catc
 const PRICE={paper:10};let pkCd=0,pkMode='';
 function pkUI(){$('coinN').textContent=coins;$('pkPaper').classList.toggle('off',coins<PRICE.paper);$('pkPaper').classList.toggle('cd',pkCd>0)}
 $('plHead').onclick=()=>{$('plist').classList.toggle('open')};
-$('pkPaper').onclick=()=>{if(pkCd>0||coins<PRICE.paper||!(mode==='lesson'||mode==='punish'))return;addCoins(-PRICE.paper);pkCd=1;pkUI();throwPaper()};
+$('pkPaper').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(pkCd>0||coins<PRICE.paper||!pkShown())return;addCoins(-PRICE.paper);pkCd=1;pkUI();throwPaper()};$('pkPaper').onclick=e=>e.preventDefault();
+function pkShown(){return!['load','menu','skin'].includes(mode)}
 const papers=[];
 function camFwd(){const cp=Math.cos(cam.pitch);return[-Math.sin(cam.yaw)*cp,Math.sin(cam.pitch),-Math.cos(cam.yaw)*cp]}
 function spawnPaper(p,v,vis){const o=mesh(sphereGeo(),0xfdfdf5,p[0],p[1],p[2]);o.scale=[.13,.11,.12];papers.push({o,v:[...v],life:2.6,vis})}
@@ -523,7 +524,7 @@ function paperHit(pp){const [x,y,z]=pp.o.pos,tp=teacher.root.pos;
   for(const b of bots){if(b.state!=='seat'||b.human||b.walk)continue;const r=b.p.root.pos;if(Math.hypot(x-r[0],z-r[2])<.35&&y>r[1]+.3&&y<r[1]+1.5){b.turnT=1.4;b.turnTo=Math.atan2(cam.pos[0]-r[0],cam.pos[2]-r[2]);b.turned=true;sfx('bad');return true}}
   return false}
 function pranksTick(dt){
-  coinT+=dt;if(coinT>=3){coinT-=3;addCoins(1)}
+  if(NET.on){coinT+=dt;if(coinT>=3){coinT-=3;addCoins(1)}}else coinT=0;
   if(pkCd>0){pkCd-=dt;if(pkCd<=0){pkCd=0;pkUI()}}
   for(let i=papers.length-1;i>=0;i--){const pp=papers[i],o=pp.o;pp.life-=dt;pp.v[1]-=9.8*dt;for(let k=0;k<3;k++)o.pos[k]+=pp.v[k]*dt;o.rot[0]+=dt*9;o.rot[2]+=dt*6;
     let gone=pp.life<=0||o.pos[1]<.04||o.pos[1]>3.4||Math.abs(o.pos[0])>9||o.pos[2]>9||o.pos[2]<-8;
@@ -533,7 +534,7 @@ function pranksTick(dt){
     const tg=b.turnT>0?b.turnTo:Math.PI;if(b.turnT>0)b.turnT-=dt;let d=Math.atan2(Math.sin(tg-r.rot[1]),Math.cos(tg-r.rot[1]));r.rot[1]+=d*Math.min(1,dt*10);
     if(b.turnT<=0&&Math.abs(d)<.03){r.rot[1]=Math.PI;b.turned=false}}
   if(yellT>0){yellT-=dt;if(yellT<=0){teacher.mood(false);if(mode!=='punish')bub.visible=false;if(mode==='lesson'||mode==='punish')showLine()}}
-  const vis=mode==='lesson'||mode==='punish';if($('prank').hidden===vis){$('prank').hidden=!vis;if(!vis)$('plist').classList.remove('open')}
+  const vis=pkShown();if($('prank').hidden===vis){$('prank').hidden=!vis;if(!vis)$('plist').classList.remove('open')}
   if(vis&&pkMode!==mode+coins){pkMode=mode+coins;pkUI()}}
 function yellTeacher(text){text=text||(Math.random()<.5?'КТО ЭТО СДЕЛАЛ?!?':'ПРЕКРАТИТЕ!!!');yellT=2;teacher.mood(true);sfx('buzz');bubble.redraw(text);bub.visible=true;chalk.redraw('Тишина!!!',text);if(mode==='lesson')say(TEACH,text)}
 pkUI();
