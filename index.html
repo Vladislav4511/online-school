@@ -425,7 +425,10 @@ if(roster)roster.forEach(d=>{if(/[A-Za-z]/.test(d.n)){const f=NAMES.filter(n=>!r
 if(!roster){const names=[...NAMES].sort(()=>Math.random()-.5).slice(0,14);roster=names.map(n=>({n,s:0,l:newLook()}))}
 const bots=[];
 function save(){try{localStorage.setItem('besit2',JSON.stringify({nick,stars,look:PL,bots:NET.rosterOk&&NET.localBots?NET.localBots:bots.map(b=>b.keep||({n:b.name,s:b.stars,l:b.look}))}))}catch(e){}}
-function ranking(){return[{name:nick||'???',stars,look:PL,me:1},...bots.map(b=>({name:b.name,stars:b.stars,look:b.look,b}))].sort((a,c)=>c.stars-a.stars)}
+const REACH=new Map();let reachN=0;
+function reached(key,st){let r=REACH.get(key);if(!r){r={s:st,at:0};REACH.set(key,r)}else if(r.s!==st){if(st>r.s)r.at=++reachN;r.s=st}return r.at}
+function ranking(){const a=[{name:nick||'???',stars,look:PL,me:1,key:'me'},...bots.map(b=>({name:b.name,stars:b.stars,look:b.look,b,key:b}))];for(const e of a)e.at=reached(e.key,e.stars);return a.sort((x,y)=>y.stars-x.stars||x.at-y.at)}
+let tBoard=false;
 let leadMe=false;
 function refresh(){honor.redraw();const rk=ranking(),top=rk[0];leadMe=!!top.me;bots.forEach(b=>b.star.visible=top.b===b);
   $('name').textContent=nick;$('score').textContent='★ '+stars+' · '+(rk.findIndex(x=>x.me)+1)+' место';$('score').classList.toggle('lead',leadMe)}
@@ -474,7 +477,7 @@ addEventListener('keydown',e=>{if(!free()||e.target.tagName==='INPUT')return;con
 const STAND=[-1.1,1.98,-6.4],TEACH='Учитель';
 let topic=null,line=0,lineT=0,callT=0,order=[],wp=[],seg=[],wlen=1,callQ=[],walkT=0,step=0,right=0,time=0,loadT=0;
 function placeTeacher(x,z,ry){teacher.root.pos=[x,0,z];teacher.root.rot[1]=ry}
-function sit(){cam.pos=[...SEAT];cam.yaw=0;cam.pitch=-.32;mine.visible=true;stand.visible=false;placeTeacher(2.35,-5.2,-.28)}
+function sit(){tBoard=false;cam.pos=[...SEAT];cam.yaw=0;cam.pitch=-.32;mine.visible=true;stand.visible=false;placeTeacher(2.35,-5.2,-.28)}
 function nextTopic(){if(!order.length)order=[...TOPICS].sort(()=>Math.random()-.5);topic=order.pop();line=0;lineT=0;callT=24+Math.random()*16;mode='lesson';teacher.mood(false);showLine()}
 function showLine(){sfx('blip');chalk.redraw(topic.name,topic.talk[line]);if(mode==='punish'){bubble.redraw(topic.talk[line]);bub.visible=true;return}say(TEACH,topic.talk[line])}
 function callOut(){const free=bots.filter(b=>b.state==='seat'&&!b.human&&!b.pending);if(free.length&&Math.random()>=.6)callBot(rnd(free));else callPlayer()}
@@ -490,10 +493,10 @@ function ask(){netSend({t:'q',k:step+1,q:quiz[step][1]});mode='answer';$('card')
   say(head,text,opts.map(o=>[o.t,e=>{if(done)return;const b=e.currentTarget,all=[...$('opts').children];
     if(type==='o'){if(o.i===next){next++;chosen.push(o.t);b.disabled=true;b.className='good';$('text').textContent=text+' '+chosen.join(' → ');if(next<rest.length)return;finish(true,chosen.join(' → '))}else{b.className='bad';$('text').textContent='Верный порядок: '+rest.join(' → ');finish(false,[...chosen,o.t].join(' → '))}}
     else{all.forEach((x,i)=>{if(opts[i].ok)x.className='good'});if(!o.ok)b.className='bad';finish(o.ok,o.t)}
-    function finish(ok,pick){netSend({t:'ans',k:step+1,q:text,pick,ok});done=true;all.forEach(x=>x.disabled=true);if(ok)right++;sfx(ok?'ok':'bad');teacher.mood(!ok);setTimeout(()=>{step++;step<5?ask():grade()},type==='o'&&!ok?2600:1200)}
+    function finish(ok,pick){netSend({t:'ans',k:step+1,q:text,pick,ok});done=true;all.forEach(x=>x.disabled=true);if(ok)right++;sfx(ok?'ok':'bad');teacher.mood(!ok);setTimeout(()=>{step++;step<5?ask():grade()},(type==='o'&&!ok?2600:1200)+(step===4?1200:0))}
   }]))}
 let bs=null;
-function callBot(b,seed,right){sfx('bell');mode='bot';b.state='away';teacher.mood(false);chalk.redraw('К доске!',b.name);say(TEACH,b.name+', к доске! Расскажи тему «'+topic.name+'».');
+function callBot(b,seed,right){tBoard=true;sfx('bell');mode='bot';b.state='away';teacher.mood(false);chalk.redraw('К доске!',b.name);say(TEACH,b.name+', к доске! Расскажи тему «'+topic.name+'».');
   bs={b,stage:'walk',t:0,step:0,right:0,marks:[],quiz:[],n:0};if(seed!==undefined){bs.rng=mul32(seed);bs.mask=sshuf([0,1,2,3,4].map(i=>i<right),bs.rng)}pose(b,'stand');goto(b,[[b.aisle,b.sz],[b.aisle,-1.9],[-1.1,-3.4],[-2.2,-6.1]],()=>{b.p.root.rot[1]=0})}
 function botAnswer(q,force,rg){const R=rg||Math.random,[t,,...rs]=q;let ok,pick;
   if(t==='t'){let g=R()<.5;if(force!==undefined)g=force?rs[0]:!rs[0];ok=g===rs[0];pick=g?'Правда':'Неправда'}
@@ -504,10 +507,10 @@ function botTick(dt){const s=bs,b=s.b;
   else if(s.stage==='answer'){s.t-=dt;if(s.t<=0){const q=s.quiz[s.step],a=botAnswer(q,s.mask?s.mask[s.step]:undefined,s.rng);if(a.ok)s.right++;s.marks.push(a.ok?'✓':'✗');teacher.mood(!a.ok);s.step++;s.t=2.6;
       chalk.redraw(b.name,'Задание '+s.step+' из 5');say(b.name+' · задание '+s.step+' из 5',q[1]+'  →  '+a.pick+(a.ok?' ✓':' ✗'));
       const d=document.createElement('div');d.className='stars';d.textContent=s.marks.join(' ');$('opts').appendChild(d);
-      if(s.step>=5){s.stage='result';s.t=3.4}}}
-  else if(s.stage==='result'){if(s.t===3.4){const n=s.right;s.n=n;if(n)b.stars+=n;save();refresh();teacher.mood(n<3);chalk.redraw(b.name+': '+n,'★'.repeat(n)+'☆'.repeat(5-n));
-      say(TEACH,n?b.name+' получает '+n+' '+(n===1?'звезду':n<5?'звезды':'звёзд')+'.':b.name+' ответил неверно на все вопросы. Марш в угол!')}
-    s.t-=.0001;s.t-=dt;if(s.t<=0){if(s.n)comeBack(b,true);else toCorner(b);netSend({t:'bdone',cell:b.cell});bs=null;afterCall()}}}
+      if(s.step>=5){s.stage='pre';s.t=2.8}}}
+  else if(s.stage==='pre'){s.t-=dt;if(s.t<=0){s.stage='result';s.t=3.4;const n=s.right;s.n=n;if(n)b.stars+=n;save();refresh();teacher.mood(n<3);chalk.redraw(b.name+': '+n,'★'.repeat(n)+'☆'.repeat(5-n));
+      say(TEACH,n?b.name+' получает '+n+' '+(n===1?'звезду':n<5?'звезды':'звёзд')+'.':b.name+' ответил неверно на все вопросы. Марш в угол!')}}
+  else if(s.stage==='result'){s.t-=dt;if(s.t<=0){tBoard=false;if(s.n)comeBack(b,true);else toCorner(b);netSend({t:'bdone',cell:b.cell});bs=null;afterCall()}}}
 function walkPath(){const ax=SEAT[0]+1.1;return[SEAT,[ax,1.98,SEAT[2]-.2],[ax,1.98,-1.9],[-1.1,1.98,-3.4],STAND]}
 function afterCall(){if(NET.on){mode='lesson';teacher.mood(false);showLine()}else nextTopic()}
 function goBack(){const ax=SEAT[0]+1.1,corner=mode==='punish';
@@ -570,6 +573,7 @@ function update(dt){netTick(dt);writeTick(dt);if(autoFn){autoT-=dt;if(autoT<=0){
   if(mode==='load'){loadScene(dt);return}
   if(mode==='skin'){kid.root.rot[1]=.35+Math.sin(time*.9)*.7;return}
   if(mode==='menu')return;
+  if(mode==='lesson'||mode==='bot'||mode==='punish'||mode==='tocorner'){const k=Math.min(1,dt*1.8),tx=tBoard?.45:2.35,tz=tBoard?-2.2:-5.2,tr=tBoard?Math.atan2(-1.55,-4.2):-.28,r=teacher.root;r.pos[0]+=(tx-r.pos[0])*k;r.pos[2]+=(tz-r.pos[2])*k;r.rot[1]+=(tr-r.rot[1])*k}
   if(mode!==wdM){wdM=mode;wdT=0}else wdT+=dt;
   if(wdT>15&&mode==='called'&&!autoFn){wdT=0;startWalk()}
   else if(wdT>14&&mode==='grade'&&!autoFn){wdT=0;goBack()}
@@ -656,12 +660,12 @@ function netDrop(quiet){NET.on=false;NET.rosterOk=false;NET.id=null;for(const id
 function netGot(m){
   if(m.t==='welcome'){NET.on=true;NET.tries=0;NET.id=m.id;wantCell=m.cell;NET.seed=m.seed;NET.variants=m.variants;NET.bstars=m.bstars;NET.rosterOk=false;if(!NET.localBots)NET.localBots=bots.map(b=>b.keep||({n:b.name,s:b.stars,l:b.look}));
     if(m.lesson){setLesson(m.lesson.topic,m.lesson.line);if(mode==='lesson'){teacher.mood(false);showLine()}}for(const p of m.players)peers.set(p.id,{...p,b:null});
-    NET.sess=m.session||null;setStatus('Онлайн · игроков: '+(peers.size+1));chatSys('Ты на сервере. Игроков онлайн: '+(peers.size+1));renderPlayers()}
+    NET.sess=m.session||null;setStatus('Онлайн · игроков: '+(peers.size+1));chatSys(m.newRoom?'Все парты были заняты, ты попал в новый класс. Игроков в классе: '+(peers.size+1):'Ты на сервере. Игроков онлайн: '+(peers.size+1));renderPlayers()}
   else if(m.t==='full'){NET.full=true;setStatus('Класс полон (15 игроков): играешь с ботами')}
   else if(m.t==='join'){peers.set(m.p.id,{...m.p,b:null});chatSys(m.p.nick+' зашёл на сервер');sfx('pop');setStatus('Онлайн · игроков: '+(peers.size+1));renderPlayers()}
   else if(m.t==='leave'){chatSys((m.nick||'Игрок')+' вышел с сервера');if(NET.variants&&m.cell!==undefined){NET.variants[m.cell]=m.variant;NET.bstars[m.cell]=0}peerLeave(m.id);setStatus('Онлайн · игроков: '+(peers.size+1));renderPlayers()}
   else if(m.t==='chat'){chatMsg(m.nick,m.text)}
-  else if(m.t==='lesson'){setLesson(m.topic,m.line);if(mode==='lesson'||mode==='punish'){teacher.mood(false);showLine()}}
+  else if(m.t==='lesson'){tBoard=false;setLesson(m.topic,m.line);if(mode==='lesson'||mode==='punish'){teacher.mood(false);showLine()}}
   else if(m.t==='call'){NET.pend=m}
   else if(m.t==='hand'){const pe=peers.get(m.id);if(pe)pe.hand=!!m.on}
   else if(m.t==='tick'){}
@@ -678,7 +682,7 @@ function peerLeave(id,quiet){const pe=peers.get(id);peers.delete(id);if(!pe||!pe
   b.p.root.visible=true;refresh();save()}
 function setLesson(ti,ln){topic=TOPICS[ti%TOPICS.length];line=Math.min(ln|0,topic.talk.length-1);lineT=0}
 function applyCall(m){
-  if(m.kind==='h'){if(m.id===NET.id){callPlayer();return true}const pe=peers.get(m.id);if(!pe)return true;chalk.redraw('К доске!',pe.nick);teacher.mood(false);sfx('bell');say(TEACH,pe.nick+', к доске! Объясни тему «'+topic.name+'».');return true}
+  if(m.kind==='h'){if(m.id===NET.id){callPlayer();return true}const pe=peers.get(m.id);if(!pe)return true;tBoard=true;chalk.redraw(pe.nick,'Идёт к доске...');teacher.mood(false);sfx('bell');say(TEACH,pe.nick+', к доске! Объясни тему «'+topic.name+'».');return true}
   const b=bots.find(q=>q.cell===m.cell);if(!b||b.human)return true;if(b.state!=='seat'||b.walk)return false;callBot(b,m.seed,m.right);return true}
 function writeAnim(b,on,dt,hand){const p=b.p;p.pen.visible=on;const r=p.arms[1];if(hand&&!on){r.rot[0]=-2.9+Math.sin(time*6)*.12;r.rot[2]=.25;b.wasW=true;b.inkP=0}else if(on){r.rot[0]=-1.15+Math.sin(time*16)*.05;r.rot[2]=.13+Math.sin(time*9)*.1;b.inkP=(b.inkP||0)+dt*.45;if(b.inkP>7)b.inkP=0}else if(b.wasW){r.rot[0]=-1.1;r.rot[2]=.13}b.wasW=on||!!hand;inkSet(INK[b.cell],b.inkP||0)}
 function humanTick(b,dt,i){const pe=peers.get(b.human);if(!pe)return;const p=b.p,k=Math.min(1,dt*8);
@@ -705,7 +709,7 @@ function netTick(dt){
 function joinSession(q){
   if(q.kind==='b'){if(!applyCall({kind:'b',cell:q.cell,seed:q.seed,right:q.right}))return;let n=0;const age=(q.age||0)/1000;for(let t=0;t<age&&mode==='bot'&&bs&&n<2000;t+=.1,n++){time+=.1;botsTick(.1);botTick(.1)}return}
   if(q.kind==='h'&&q.id!==NET.id){const nk=q.nick;NET.marks=(q.marks||[]).slice();
-    if(q.phase==='call'||!q.k){chalk.redraw('К доске!',nk);say(TEACH,nk+', к доске! Объясни тему «'+topic.name+'».');return}
+    if(q.phase==='call'||!q.k){chalk.redraw(nk,'Идёт к доске...');say(TEACH,nk+', к доске! Объясни тему «'+topic.name+'».');return}
     if(q.phase==='ans'){NET.marks.pop();netGot({t:'ans',nick:nk,k:q.k,q:q.q,pick:q.pick,ok:q.ok})}
     else{if(q.k>1)NET.marks=NET.marks.slice(0,q.k-1);netGot({t:'q',nick:nk,k:q.k,q:q.q})}}}
 function renderPlayers(){const on=NET.on;$('plst').textContent=on?'Сервер: онлайн · игроков '+(peers.size+1):NET.msg;

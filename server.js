@@ -6,18 +6,18 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 8080;
 const SEATS = 15;
 const K = Number(process.env.SPEED) || 1; // для проверки: ускоряет урок
-const players = new Map(); // id -> {ws,id,nick,look,cell,stars,x,z,ry,sit,act,lastChat}
+const rooms = []; // у каждого класса (15 парт) свои игроки, боты и урок
 let nextId = 1;
-// общий класс: одинаковый для всех игроков
-let seed = Math.floor(Math.random() * 1e9);          // из него все игроки одинаково строят ботов
-const variants = Array(SEATS).fill(0);               // сколько раз на парте менялся бот
-const bstars = Array(SEATS).fill(0);                 // звёзды ботов
-const busy = Array(SEATS).fill(0);                   // до какого времени бот занят (был у доски)
-let topicCount = 20;
+const shuffled = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const LINES = 5, LINE_MS = 11000 / K;
+function Room() {
+const players = new Map(); // id -> {ws,id,nick,look,cell,stars,x,z,ry,sit,act,lastChat}
+let seed = Math.floor(Math.random() * 1e9);
+const variants = Array(SEATS).fill(0), bstars = Array(SEATS).fill(0), busy = Array(SEATS).fill(0);
+let topicCount = 20;
 const L = { order: [], topic: 0, line: 0, lineAt: 0, callAt: 0, hold: false, holdUntil: 0, who: 0, sess: null };
 const bcast = m => { for (const p of players.values()) send(p.ws, m); };
-const shuffled = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const others = (id, m) => { for (const p of players.values()) if (p.id !== id) send(p.ws, m); };
 function lessonNext() {
   if (!L.order.length) L.order = shuffled(topicCount);
   L.topic = L.order.pop(); L.line = 0; L.hold = false; L.who = 0; L.sess = null;
@@ -43,22 +43,23 @@ function doCall() {
     const cell = cells[Math.floor(Math.random() * cells.length)];
     let right = 0; for (let i = 0; i < 5; i++) if (Math.random() < 0.45) right++;
     const seed2 = Math.floor(Math.random() * 1e9);
-    bstars[cell] += right; busy[cell] = now + (right ? 80000 : 120000) / K;
+    busy[cell] = now + (right ? 80000 : 120000) / K;
     L.hold = true; L.who = 0; L.holdUntil = now + 60000 / K;
     L.sess = { kind: 'b', cell, seed: seed2, right, topic: L.topic, at: now };
     bcast({ t: 'call', kind: 'b', cell, seed: seed2, right, topic: L.topic });
   } else L.callAt = now + 10000 / K;
 }
-setInterval(() => {
+const tm2 = setInterval(() => {
   if (!players.size) return;
   const now = Date.now();
   if (L.hold) { if (now >= L.holdUntil) lessonNext(); return; }
   if (now >= L.callAt) { doCall(); return; }
   if (now >= L.lineAt) { if (++L.line >= LINES) { lessonNext(); return; } L.lineAt = now + LINE_MS; bcast({ t: 'lesson', topic: L.topic, line: L.line }); }
 }, 400);
-// «пульс»: клиент по нему замечает, что связь пропала, и переподключается
-setInterval(() => bcast({ t: 'tick' }), 5000);
-
+const timer = setInterval(() => { if (players.size) bcast({ t: 'tick' }); }, 5000);
+return { players, variants, bstars, busy, L, bcast, others, lessonNext, get seed() { return seed; },
+  setTopics(n) { topicCount = n; }, stop() { clearInterval(timer); clearInterval(tm2); } };
+}
 const fs = require('fs');
 const path = require('path');
 const FILES = {
@@ -72,7 +73,7 @@ const FILES = {
 };
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
-  if (url === '/health') { res.writeHead(200); res.end('ok ' + players.size); return; }
+  if (url === '/health') { res.writeHead(200); res.end('ok ' + rooms.reduce((n, r) => n + r.players.size, 0)); return; }
   const f = FILES[url];
   if (!f) { res.writeHead(404); res.end('Не найдено'); return; }
   fs.readFile(path.join(__dirname, f[0]), (err, data) => {
@@ -108,10 +109,9 @@ function cleanLook(l) {
 }
 const pub = p => ({ hand: p.hand, id: p.id, nick: p.nick, look: p.look, cell: p.cell, stars: p.stars, x: p.x, z: p.z, ry: p.ry, pt: p.pt, w: p.w, sit: p.sit, act: p.act });
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
-const others = (id, m) => { for (const p of players.values()) if (p.id !== id) send(p.ws, m); };
 
 wss.on('connection', ws => {
-  let me = null;
+  let me = null, R = null;
   ws.isAlive = true;
   ws.on('pong', () => (ws.isAlive = true));
   ws.on('message', raw => {
@@ -119,66 +119,73 @@ wss.on('connection', ws => {
     try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m.t !== 'string') return;
     if (m.t === 'join' && !me) {
-      const used = new Set([...players.values()].map(p => p.cell));
+      // класс: первый, где есть свободная парта; если все заняты, создаётся новый пустой класс
+      let newRoom = false;
+      R = rooms.find(r => r.players.size < SEATS);
+      if (!R) { R = Room(); rooms.push(R); newRoom = rooms.length > 1; }
+      const used = new Set([...R.players.values()].map(p => p.cell));
       const free = [...Array(SEATS).keys()].filter(c => !used.has(c));
-      if (!free.length) { send(ws, { t: 'full' }); ws.close(); return; }
+      const row = Math.min(...free.map(c => Math.floor(c / 5)));          // сначала 1-й ряд, потом 2-й, потом 3-й
+      const best = free.filter(c => Math.floor(c / 5) === row);
       me = { ws, id: nextId++, nick: str(m.nick, 14).trim() || 'Игрок', look: cleanLook(m.look),
-        cell: free[Math.floor(Math.random() * free.length)], stars: num(m.stars, 0, 9999) | 0,
+        cell: best[Math.floor(Math.random() * best.length)], stars: num(m.stars, 0, 9999) | 0,
         x: 0, z: 0, ry: 0, pt: 0, w: false, hand: false, handAt: 0, lastCall: 0, sit: true, act: 'сидит за партой', lastChat: 0 };
-      if (typeof m.topics === 'number') topicCount = Math.max(1, Math.min(200, m.topics | 0));
-      send(ws, { t: 'welcome', id: me.id, cell: me.cell, players: [...players.values()].map(pub),
-        seed, variants, bstars, lesson: { topic: L.topic, line: L.line },
+      if (typeof m.topics === 'number') R.setTopics(Math.max(1, Math.min(200, m.topics | 0)));
+      const { L, variants, bstars } = R;
+      send(ws, { t: 'welcome', id: me.id, cell: me.cell, players: [...R.players.values()].map(pub), newRoom,
+        seed: R.seed, variants, bstars, lesson: { topic: L.topic, line: L.line },
         session: L.hold && L.sess ? { ...L.sess, age: Date.now() - L.sess.at } : null });
-      const first = players.size === 0;
-      players.set(me.id, me);
-      if (first) lessonNext();
-      others(me.id, { t: 'join', p: pub(me) });
-      console.log('вошёл', me.nick, 'место', me.cell, 'онлайн', players.size);
+      const first = R.players.size === 0;
+      R.players.set(me.id, me);
+      if (first) R.lessonNext();
+      R.others(me.id, { t: 'join', p: pub(me) });
+      console.log('вошёл', me.nick, 'место', me.cell, 'онлайн', R.players.size, 'класс', rooms.indexOf(R) + 1);
     } else if (!me) return;
     else if (m.t === 'chat') {
       const now = Date.now();
       if (now - me.lastChat < 600) return;
       me.lastChat = now;
       const text = str(m.text, 80).trim();
-      if (text) others(me.id, { t: 'chat', id: me.id, nick: me.nick, text });
+      if (text) R.others(me.id, { t: 'chat', id: me.id, nick: me.nick, text });
     } else if (m.t === 'back') {
       me.away = false;
-      if (L.hold && L.who === me.id) lessonNext();
+      if (R.L.hold && R.L.who === me.id) R.lessonNext();
     } else if (m.t === 'hand') {
       me.hand = !!m.on; me.handAt = Date.now();
-      others(me.id, { t: 'hand', id: me.id, on: me.hand });
+      R.others(me.id, { t: 'hand', id: me.id, on: me.hand });
     } else if (m.t === 'bdone') {
-      if (L.hold && L.sess && L.sess.kind === 'b' && L.sess.cell === (m.cell | 0)) lessonNext();
+      if (R.L.hold && R.L.sess && R.L.sess.kind === 'b' && R.L.sess.cell === (m.cell | 0)) { R.bstars[R.L.sess.cell] += R.L.sess.right; R.lessonNext(); }
     } else if (m.t === 'q' || m.t === 'ans') {
-      if (L.hold && L.who === me.id) {
+      if (R.L.hold && R.L.who === me.id) {
         const k = num(m.k, 1, 5) | 0, q = str(m.q, 200), pick = str(m.pick, 200), ok = !!m.ok;
-        if (L.sess) {
-          if (m.t === 'q') { if (k === 1) L.sess.marks = []; Object.assign(L.sess, { phase: 'q', k, q }); }
-          else { L.sess.marks.push(ok ? '✓' : '✗'); Object.assign(L.sess, { phase: 'ans', k, q, pick, ok }); }
+        if (R.L.sess) {
+          if (m.t === 'q') { if (k === 1) R.L.sess.marks = []; Object.assign(R.L.sess, { phase: 'q', k, q }); }
+          else { R.L.sess.marks.push(ok ? '✓' : '✗'); Object.assign(R.L.sess, { phase: 'ans', k, q, pick, ok }); }
         }
-        L.holdUntil = Date.now() + 60000 / K;
-        others(me.id, { t: m.t, nick: me.nick, k, q, pick, ok });
+        R.L.holdUntil = Date.now() + 60000 / K;
+        R.others(me.id, { t: m.t, nick: me.nick, k, q, pick, ok });
       }
     } else if (m.t === 'done') {
       const n = num(m.n, 0, 5) | 0;
-      if (L.hold && L.who === me.id) L.holdUntil = Date.now() + 15000 / K;
-      others(me.id, { t: 'done', id: me.id, nick: me.nick, n });
+      if (R.L.hold && R.L.who === me.id) R.L.holdUntil = Date.now() + 15000 / K;
+      R.others(me.id, { t: 'done', id: me.id, nick: me.nick, n });
       // все ответы неверные: игрок идёт в угол, а урок продолжается без него
-      if (n === 0) { me.away = true; if (L.hold && L.who === me.id) lessonNext(); }
+      if (n === 0) { me.away = true; if (R.L.hold && R.L.who === me.id) R.lessonNext(); }
     } else if (m.t === 'st') {
       me.x = num(m.x, -20, 20); me.z = num(m.z, -20, 20); me.ry = num(m.ry, -1000, 1000);
       me.pt = num(m.pt, -3, 3); me.w = !!m.w;
       me.sit = !!m.sit; me.act = str(m.act, 40); me.stars = num(m.stars, 0, 9999) | 0;
-      others(me.id, { t: 'st', id: me.id, x: me.x, z: me.z, ry: me.ry, pt: me.pt, w: me.w, sit: me.sit, act: me.act, stars: me.stars });
+      R.others(me.id, { t: 'st', id: me.id, x: me.x, z: me.z, ry: me.ry, pt: me.pt, w: me.w, sit: me.sit, act: me.act, stars: me.stars });
     }
   });
   ws.on('close', () => {
     if (!me) return;
-    players.delete(me.id);
-    variants[me.cell]++; bstars[me.cell] = 0; busy[me.cell] = 0;
-    others(me.id, { t: 'leave', id: me.id, nick: me.nick, cell: me.cell, variant: variants[me.cell] });
-    if (L.hold && L.who === me.id) lessonNext();
-    console.log('вышел', me.nick, 'онлайн', players.size);
+    R.players.delete(me.id);
+    R.variants[me.cell]++; R.bstars[me.cell] = 0; R.busy[me.cell] = 0;
+    R.others(me.id, { t: 'leave', id: me.id, nick: me.nick, cell: me.cell, variant: R.variants[me.cell] });
+    if (R.L.hold && R.L.who === me.id) R.lessonNext();
+    console.log('вышел', me.nick, 'онлайн', R.players.size);
+    if (!R.players.size) { R.stop(); rooms.splice(rooms.indexOf(R), 1); }
   });
   ws.on('error', () => {});
 });
