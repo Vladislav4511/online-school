@@ -506,7 +506,7 @@ function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Ma
 let quiz=[];
 
 // ---------- пранки ----------
-let coins=10,yellT=0;try{const c=localStorage.getItem('besit_coins');if(c!==null)coins=Math.max(0,c|0)}catch(e){}
+let coins=10,yellT=0,coinT=0;try{const c=localStorage.getItem('besit_coins');if(c!==null)coins=Math.max(0,c|0)}catch(e){}
 function addCoins(n){coins+=n;try{localStorage.setItem('besit_coins',coins)}catch(e){}pkUI()}
 const PRICE={paper:10};let pkCd=0,pkMode='';
 function pkUI(){$('coinN').textContent=coins;$('pkPaper').classList.toggle('off',coins<PRICE.paper);$('pkPaper').classList.toggle('cd',pkCd>0)}
@@ -523,6 +523,7 @@ function paperHit(pp){const [x,y,z]=pp.o.pos,tp=teacher.root.pos;
   for(const b of bots){if(b.state!=='seat'||b.human||b.walk)continue;const r=b.p.root.pos;if(Math.hypot(x-r[0],z-r[2])<.35&&y>r[1]+.3&&y<r[1]+1.5){b.turnT=1.4;b.turnTo=Math.atan2(cam.pos[0]-r[0],cam.pos[2]-r[2]);b.turned=true;sfx('bad');return true}}
   return false}
 function pranksTick(dt){
+  coinT+=dt;if(coinT>=3){coinT-=3;addCoins(1)}
   if(pkCd>0){pkCd-=dt;if(pkCd<=0){pkCd=0;pkUI()}}
   for(let i=papers.length-1;i>=0;i--){const pp=papers[i],o=pp.o;pp.life-=dt;pp.v[1]-=9.8*dt;for(let k=0;k<3;k++)o.pos[k]+=pp.v[k]*dt;o.rot[0]+=dt*9;o.rot[2]+=dt*6;
     let gone=pp.life<=0||o.pos[1]<.04||o.pos[1]>3.4||Math.abs(o.pos[0])>9||o.pos[2]>9||o.pos[2]<-8;
