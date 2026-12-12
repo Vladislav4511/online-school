@@ -31,15 +31,19 @@ function doCall() {
   const human = hands.length > 0 || (humans.length > 0 && (Math.random() < 0.6 || !cells.length));
   if (human) {
     let h = hands[0];
-    if (!h) { // по очереди: тот, кого вызывали давнее всех
-      const m = Math.min(...humans.map(x => x.lastCall)), c = humans.filter(x => x.lastCall === m);
-      h = c[Math.floor(Math.random() * c.length)];
+    if (!h) { // справедливо: кого 3 раза подряд не вызывали, у того шанс выше; кого только что вызвали, у того ниже
+      const wt = x => (x.missed >= 3 ? 3 : 1) * (x.recent > 0 ? 0.35 : 1);
+      let r = Math.random() * humans.reduce((a, x) => a + wt(x), 0);
+      h = humans[humans.length - 1];
+      for (const x of humans) { r -= wt(x); if (r <= 0) { h = x; break; } }
     }
+    for (const x of humans) { if (x === h) { x.missed = 0; x.recent = 2; } else { x.missed++; x.recent = Math.max(0, x.recent - 1); } }
     h.lastCall = now; h.hand = false; bcast({ t: 'hand', id: h.id, on: false });
     L.hold = true; L.who = h.id; L.holdUntil = now + 30000 / K;
     L.sess = { kind: 'h', id: h.id, nick: h.nick, phase: 'call', k: 0, q: '', pick: '', ok: false, marks: [], at: now };
     bcast({ t: 'call', kind: 'h', id: h.id, topic: L.topic });
   } else if (cells.length) {
+    for (const x of humans) { x.missed++; x.recent = Math.max(0, x.recent - 1); }
     const cell = cells[Math.floor(Math.random() * cells.length)];
     let right = 0; for (let i = 0; i < 5; i++) if (Math.random() < 0.45) right++;
     const seed2 = Math.floor(Math.random() * 1e9);
@@ -57,8 +61,16 @@ const tm2 = setInterval(() => {
   if (now >= L.lineAt) { if (++L.line >= LINES) { lessonNext(); return; } L.lineAt = now + LINE_MS; bcast({ t: 'lesson', topic: L.topic, line: L.line }); }
 }, 400);
 const timer = setInterval(() => { if (players.size) bcast({ t: 'tick' }); }, 5000);
-return { lastYell: 0, players, variants, bstars, busy, L, bcast, others, lessonNext, get seed() { return seed; },
-  setTopics(n) { topicCount = n; }, stop() { clearInterval(timer); clearInterval(tm2); } };
+const tmBen = setInterval(() => { // боты очень редко достают телефон с Беном (5%)
+  if (!players.size || Math.random() >= 0.05 || Date.now() - (api.lastBen || 0) < 30000) return;
+  const cells = [...Array(SEATS).keys()].filter(c => ![...players.values()].some(h => h.cell === c));
+  if (!cells.length) return;
+  api.lastBen = Date.now(); const y = !L.hold; if (y) { L.lineAt += 5200 / K; L.callAt += 5200 / K; }
+  bcast({ t: 'ben', cell: cells[Math.floor(Math.random() * cells.length)], y });
+}, 6000);
+const api = { lastYell: 0, lastBen: 0, players, variants, bstars, busy, L, bcast, others, lessonNext, get seed() { return seed; },
+  setTopics(n) { topicCount = n; }, stop() { clearInterval(timer); clearInterval(tm2); clearInterval(tmBen); } };
+return api;
 }
 const fs = require('fs');
 const path = require('path');
@@ -129,7 +141,7 @@ wss.on('connection', ws => {
       const best = free.filter(c => Math.floor(c / 5) === row);
       me = { ws, id: nextId++, nick: str(m.nick, 14).trim() || 'Игрок', look: cleanLook(m.look),
         cell: best[Math.floor(Math.random() * best.length)], stars: num(m.stars, 0, 9999) | 0,
-        x: 0, z: 0, ry: 0, pt: 0, w: false, hand: false, handAt: 0, lastCall: 0, sit: true, act: 'сидит за партой', lastChat: 0 };
+        x: 0, z: 0, ry: 0, pt: 0, w: false, hand: false, handAt: 0, lastCall: 0, missed: 0, recent: 0, sit: true, act: 'сидит за партой', lastChat: 0 };
       if (typeof m.topics === 'number') R.setTopics(Math.max(1, Math.min(200, m.topics | 0)));
       const { L, variants, bstars } = R;
       send(ws, { t: 'welcome', id: me.id, cell: me.cell, players: [...R.players.values()].map(pub), newRoom,
@@ -174,6 +186,13 @@ wss.on('connection', ws => {
     } else if (m.t === 'pk') {
       const v3 = x => Array.isArray(x) && x.length === 3 && x.every(n => typeof n === 'number' && isFinite(n));
       if (v3(m.p) && v3(m.v)) R.others(me.id, { t: 'pk', p: m.p.map(n => num(n, -30, 30)), v: m.v.map(n => num(n, -40, 40)) });
+    } else if (m.t === 'prank' && m.k === 'ben') {
+      const now = Date.now();
+      if (now - (R.lastBen || 0) > 4500) {
+        R.lastBen = now; const y = !R.L.hold;
+        if (y) { R.L.lineAt += 5200 / K; R.L.callAt += 5200 / K; }
+        R.bcast({ t: 'ben', nick: me.nick, y });
+      }
     } else if (m.t === 'prank' && m.k === 'teacher') {
       // учитель кричит на весь класс; если кто-то отвечает у доски, он игнорирует; через 2 секунды урок продолжается
       const now = Date.now();
