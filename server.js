@@ -182,7 +182,19 @@ wss.on('connection', ws => {
       if (R.L.hold && R.L.who === me.id) R.L.holdUntil = Date.now() + 15000 / K;
       R.others(me.id, { t: 'done', id: me.id, nick: me.nick, n });
       // все ответы неверные: игрок идёт в угол, а урок продолжается без него
-      if (n === 0) { me.away = true; if (R.L.hold && R.L.who === me.id) R.lessonNext(); }
+      if (n === 0) { me.away = true; if (R.L.hold && R.L.who === me.id) { R.L.holdUntil = Date.now() + 6000 / K; setTimeout(() => { if (R.L.hold && R.L.who === me.id) R.lessonNext(); }, 4500 / K); } }
+    } else if (m.t === 'ts') {
+      // реплика учителя игроку (угол, наказание): показываем остальным
+      R.others(me.id, { t: 'ts', x: str(m.x, 160), k: Array.isArray(m.k) ? m.k.slice(0, 2).map(v => str(v, 60)) : null });
+    } else if (m.t === 'gg') {
+      // игра на гитаре: остальные видят те же ноты и попадания
+      if (R.L.hold && R.L.who === me.id) {
+        const o = { t: 'gg', id: me.id, nick: me.nick, a: m.a };
+        if (m.a === 's') { o.d = num(m.d, 0, 3) | 0; o.l = Array.isArray(m.l) ? m.l.slice(0, 40).map(x => num(x, 0, 3) | 0) : []; }
+        else if (m.a === 'h') o.i = num(m.i, 0, 60) | 0;
+        else if (m.a !== 'e') return;
+        R.others(me.id, o);
+      }
     } else if (m.t === 'pk') {
       const v3 = x => Array.isArray(x) && x.length === 3 && x.every(n => typeof n === 'number' && isFinite(n));
       if (v3(m.p) && v3(m.v)) R.others(me.id, { t: 'pk', p: m.p.map(n => num(n, -30, 30)), v: m.v.map(n => num(n, -40, 40)) });
@@ -235,6 +247,6 @@ setInterval(() => {
     ws.isAlive = false;
     ws.ping();
   }
-}, 25000);
+}, 10000);
 
 server.listen(PORT, () => console.log('Сервер слушает порт', PORT));
