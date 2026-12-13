@@ -191,8 +191,17 @@ wss.on('connection', ws => {
       if (now - (R.lastBen || 0) > 4500) {
         R.lastBen = now; const y = !R.L.hold;
         if (y) { R.L.lineAt += 5200 / K; R.L.callAt += 5200 / K; }
-        R.bcast({ t: 'ben', nick: me.nick, y });
+        R.bcast({ t: 'ben', id: me.id, nick: me.nick, y });
       }
+    } else if (m.t === 'prank' && m.k === 'guitar') {
+      // гитара: учитель вызывает играть к доске, если сейчас никто не отвечает
+      const now = Date.now();
+      if (!R.L.hold && !me.away && now - (R.lastGtr || 0) > 8000) {
+        R.lastGtr = now; R.L.hold = true; R.L.who = me.id; R.L.holdUntil = now + 100000 / K;
+        R.L.sess = { kind: 'h', id: me.id, nick: me.nick, phase: 'call', k: 0, q: '', pick: '', ok: false, marks: [], at: now };
+        R.bcast({ t: 'gtr', id: me.id, nick: me.nick });
+        setTimeout(() => { if (R.L.hold && R.L.who === me.id) { me.hand = false; R.bcast({ t: 'call', kind: 'h', id: me.id, topic: R.L.topic }); } }, 5200 / K);
+      } else send(ws, { t: 'gtrno' });
     } else if (m.t === 'prank' && m.k === 'teacher') {
       // учитель кричит на весь класс; если кто-то отвечает у доски, он игнорирует; через 2 секунды урок продолжается
       const now = Date.now();

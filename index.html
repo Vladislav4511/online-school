@@ -51,7 +51,7 @@ input{width:100%;box-sizing:border-box;font:600 17px var(--body);text-align:cent
 #prank>*{pointer-events:auto}
 #coins{background:#e8b923;color:#222;border:2px solid var(--ink);border-radius:8px;padding:1px 8px;font:700 11px/1.4 inherit;font-family:inherit}
 #pkBtn{height:30px;box-sizing:border-box;background:var(--board);color:var(--chalk);border:2px solid var(--ink);border-radius:8px;padding:3px 12px;font:600 12px/1.3 inherit;font-family:inherit;cursor:pointer}
-#plist{width:222px;max-width:60vw;max-height:min(40vh,120px);display:flex;flex-direction:column;box-sizing:border-box;background:#444;border:3px solid #2a2a2a;border-radius:8px;overflow:hidden}
+#plist{width:222px;max-width:60vw;max-height:min(52vh,156px);display:flex;flex-direction:column;box-sizing:border-box;background:#444;border:3px solid #2a2a2a;border-radius:8px;overflow:hidden}
 #plist:not(.open) #plBody{display:none}#plist:not(.open){max-height:none}#plHead{cursor:pointer}#plClose{pointer-events:none;transition:transform .15s;transform:rotate(180deg)}#plist.open #plClose{transform:none}
 #plHead{display:flex;justify-content:space-between;align-items:center;padding:2px 6px 1px;flex:none}
 #plHead b{color:#fff;font:800 13px/1.1 inherit;font-family:inherit;-webkit-text-stroke:3px #111;paint-order:stroke fill;text-shadow:0 1px 0 #111}
@@ -70,10 +70,9 @@ input{width:100%;box-sizing:border-box;font:600 17px var(--body);text-align:cent
 .nrow{display:flex;gap:8px}.nrow input{flex:1;min-width:0}
 #nwarn{color:var(--red);margin:0;font-size:12px}
 #howto{background:rgba(0,0,0,.05);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.35}#howto p{margin:4px 0}
-#phone{position:fixed;left:50%;bottom:0;transform:translate(-50%,0);z-index:7;pointer-events:none;width:150px;background:#111;border:4px solid #000;border-bottom:0;border-radius:22px 22px 0 0;padding:8px 6px 0;box-sizing:border-box;box-shadow:0 0 0 2px #444}
-#phone[hidden]{display:none}#phScr{position:relative;background:#101820;border-radius:14px 14px 0 0;height:112px;overflow:hidden;display:grid;place-items:center}
-#benCv{width:112px;height:112px}#benTxt{position:absolute;left:0;right:0;top:3px;text-align:center;font-weight:900;color:#ffd23f;font-size:16px;text-shadow:0 2px 0 #000}
-#phWho{position:absolute;left:0;right:0;top:-18px;text-align:center;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
+#phone{position:fixed;right:8px;bottom:-4px;z-index:7;pointer-events:none;width:104px;height:104px}#phone[hidden]{display:none}#benCv{width:100%;height:100%}
+#gg{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:8;border:3px solid #000;border-radius:10px;overflow:hidden;background:#000;touch-action:none}#gg[hidden]{display:none}#ggCv{display:block;width:min(380px,56vw);height:auto}
+.pk.gtr{background:#f2c200;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.65)}.pk.gtr.off{background:#8a8f98;color:#d9dce1}
 .pk.ben{background:#f08a24;color:#fff}.pk.ben.off{background:#8a8f98;color:#d9dce1}
 #chatBtn{pointer-events:auto;position:relative;height:30px;box-sizing:border-box;background:var(--board);color:var(--chalk);border:2px solid var(--ink);border-radius:8px;padding:3px 10px;font:600 12px/1.3 inherit;font-family:inherit;cursor:pointer}
 #dot{position:absolute;right:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#ff4d4d;border:2px solid #fff}
@@ -134,9 +133,9 @@ h1 br{display:none}
     <label class="lbl">Как играть</label>
     <div id="howto"><p><b>Класс.</b> Ты сидишь за партой. Проведи пальцем по экрану, чтобы осмотреться.</p><p><b>К доске.</b> Учитель иногда вызывает тебя: через 3 секунды ты сам идёшь отвечать на 5 заданий. Каждый верный ответ даёт 1 звезду. Если все 5 неверные, ты стоишь в углу 30 секунд.</p><p><b>Молчание.</b> Не отвечаешь 10 секунд — учитель злится, 20 — кричит, 30 — тебя ставят в угол на минуту.</p><p><b>Доска почёта.</b> Наверху тот, у кого больше звёзд. Если звёзд поровну, наверху тот, кто набрал их раньше.</p><p><b>Пранки.</b> Список слева внизу. «Кидать бумажку» стоит 10 монет, а монета даётся каждые 3 секунды на сервере. Попал в бота — он обернётся, попал учителю в голову — он закричит. Если кинуть бумажку в учителя, пока отвечаешь у доски, он снимет звезду.</p><p><b>Остальное.</b> Чат и список игроков сверху, скин в главном меню.</p></div>
     <button id="setclose" type="button" class="main">Готово</button></div></div>
-  <div id="phone" hidden><div id="phScr"><canvas id="benCv" width="200" height="200"></canvas><div id="benTxt"></div></div><div id="phWho"></div></div>
+  <div id="phone" hidden><canvas id="benCv" width="200" height="200"></canvas></div><div id="gg" hidden><canvas id="ggCv" width="480" height="220"></canvas></div>
   <div id="yell" hidden></div>
-  <div id="prank" hidden><div id="coins">🪙 <b id="coinN">0</b></div><div id="plist"><div id="plHead"><b>Пранки</b><button id="plClose" type="button" aria-label="Закрыть">^</button></div><div id="plBody"><button id="pkPaper" class="pk" type="button"><span>📄 Кидать бумажку</span><i>🪙 10</i></button><button id="pkBen" class="pk ben" type="button"><span>📱 Бен</span><i>🪙 30</i></button></div></div></div>
+  <div id="prank" hidden><div id="coins">🪙 <b id="coinN">0</b></div><div id="plist"><div id="plHead"><b>Пранки</b><button id="plClose" type="button" aria-label="Закрыть">^</button></div><div id="plBody"><button id="pkPaper" class="pk" type="button"><span>📄 Кидать бумажку</span><i>🪙 10</i></button><button id="pkBen" class="pk ben" type="button"><span>📱 Бен</span><i>🪙 30</i></button><button id="pkGtr" class="pk gtr" type="button"><span>🎸 Гитара</span><i>🪙 50</i></button></div></div></div>
   <div id="pause" class="layer" hidden><div id="pbox"><h2>Настройки</h2><label>Звуки <b id="pSfx"></b><input id="vSfx" type="range" min="0" max="100"></label><label>Музыка <b id="pMus"></b><input id="vMus" type="range" min="0" max="100"></label><div id="srvSt" style="font-size:11px"></div><div class="row2"><button id="pBack" class="main" type="button">Продолжить</button><button id="pMenu" type="button">В меню</button></div></div></div>
   
   <div id="bottom" class="layer" hidden><div id="card" aria-live="polite"><div id="who"></div><div id="text"></div><div id="opts"></div></div></div>
@@ -521,7 +520,7 @@ function nextTopic(){if(!order.length)order=[...TOPICS].sort(()=>Math.random()-.
 function showLine(){sfx('blip');chalk.redraw(topic.name,topic.talk[line]);if(mode==='punish'){bubble.redraw(topic.talk[line]);bub.visible=true;return}say(TEACH,topic.talk[line])}
 function callOut(){const free=bots.filter(b=>b.state==='seat'&&!b.human&&!b.pending);if(free.length&&Math.random()>=.6)callBot(rnd(free));else callPlayer()}
 function startWalk(){if(mode!=='called')return;wp=walkPath();seg=wp.slice(1).map((p,i)=>Math.hypot(p[0]-wp[i][0],p[2]-wp[i][2]));wlen=seg.reduce((a,b)=>a+b,0);mode='walk';walkT=0;mine.visible=false;stand.visible=true;$('hint').hidden=true;say(nick,'Иду...')}
-function callPlayer(){sfx('bell');mode='called';chalk.redraw('К доске!',topic.name);say(TEACH,nick+', к доске! Объясни тему «'+topic.name+'».');later(startWalk)}
+function callPlayer(){sfx('bell');guitarMode=guitarPend;guitarPend=false;mode='called';chalk.redraw('К доске!',topic.name);say(TEACH,nick+', к доске! Объясни тему «'+topic.name+'».');later(startWalk)}
 function faceTeacher(){cam.pos=[...STAND];lookAt([.45,1.55,-2.2]);cam.yaw-=.52;cam.pitch=-.2}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 let quiz=[];
@@ -529,16 +528,19 @@ let quiz=[];
 // ---------- пранки ----------
 let coins=10,yellT=0,coinT=0;try{const c=localStorage.getItem('besit_coins');if(c!==null)coins=Math.max(0,c|0)}catch(e){}
 function addCoins(n){coins+=n;try{localStorage.setItem('besit_coins',coins)}catch(e){}pkUI()}
-const PRICE={paper:10,ben:30};let benBusy=false;let pkCd=0,pkMode='';
-function pkUI(){$('pkBen').classList.toggle('off',coins<PRICE.ben||benBusy);$('coinN').textContent=coins;$('pkPaper').classList.toggle('off',coins<PRICE.paper);$('pkPaper').classList.toggle('cd',pkCd>0)}
+const PRICE={paper:10,ben:30,gtr:50};let gtrBusy=false,guitarMode=false,guitarPend=false;let benBusy=false;let pkCd=0,pkMode='';
+function pkUI(){$('pkBen').classList.toggle('off',coins<PRICE.ben||benBusy);$('pkGtr').classList.toggle('off',coins<PRICE.gtr||gtrBusy);$('coinN').textContent=coins;$('pkPaper').classList.toggle('off',coins<PRICE.paper);$('pkPaper').classList.toggle('cd',pkCd>0)}
 $('plHead').onclick=()=>{$('plist').classList.toggle('open');document.body.classList.toggle('aim',$('plist').classList.contains('open'))};
 $('pkPaper').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(pkCd>0||coins<PRICE.paper||!pkShown())return;addCoins(-PRICE.paper);pkCd=1;pkUI();throwPaper()};$('pkPaper').onclick=e=>e.preventDefault();
-$('pkBen').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(benBusy||pkCd>0||coins<PRICE.ben||!pkShown())return;addCoins(-PRICE.ben);pkCd=1;if(NET.on)netSend({t:'prank',k:'ben'});else benScene(nick,!teacherBusy())};$('pkBen').onclick=e=>e.preventDefault();
+$('pkBen').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(benBusy||pkCd>0||coins<PRICE.ben||!pkShown())return;addCoins(-PRICE.ben);pkCd=1;if(NET.on)netSend({t:'prank',k:'ben'});else benScene({self:true},nick,!teacherBusy())};$('pkBen').onclick=e=>e.preventDefault();
+$('pkGtr').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(gtrBusy||pkCd>0||coins<PRICE.gtr||!pkShown())return;
+  if(mode!=='lesson'){chatSys('Гитару можно доставать, только когда ты сидишь за партой');return}
+  addCoins(-PRICE.gtr);pkCd=1;pkUI();if(NET.on)netSend({t:'prank',k:'guitar'});else{callT=999;gtrScene({self:true},nick);setTimeout(()=>{if(mode==='lesson')callPlayer()},5200)}};$('pkGtr').onclick=e=>e.preventDefault();
 function laugh(){const c=AU.ctx;if(!c||c.state!=='running')return;const t0=c.currentTime,v=AU.vol.sfx;
   for(let i=0;i<3;i++){const t=t0+i*.42,o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type='sawtooth';o2.type='square';lp.type='lowpass';lp.frequency.value=900;lp.Q.value=4;
     o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(140,t+.3);o2.frequency.setValueAtTime(110,t);o2.frequency.exponentialRampToValueAtTime(70,t+.3);
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.55*v,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(c.destination);o.start(t);o2.start(t);o.stop(t+.35);o2.stop(t+.35)}}
-function drawBen(open,sway){const g=$('benCv').getContext('2d');g.clearRect(0,0,200,200);g.save();g.translate(100,108);g.rotate(sway);
+function drawDog(g,open,sway){g.save();g.rotate(sway);
   g.fillStyle='#6b4a2f';for(const s of[-1,1]){g.beginPath();g.ellipse(s*66,10,22,50,s*.25,0,7);g.fill()}
   g.fillStyle='#d9a066';g.beginPath();g.ellipse(0,0,64,60,0,0,7);g.fill();
   g.fillStyle='#f3dcb8';g.beginPath();g.ellipse(0,26,40,32,0,0,7);g.fill();
@@ -549,9 +551,64 @@ function drawBen(open,sway){const g=$('benCv').getContext('2d');g.clearRect(0,0,
   const h=open?24:6;g.fillStyle='#5a1020';g.beginPath();g.ellipse(0,34,26,h,0,0,7);g.fill();
   if(open){g.fillStyle='#f0708a';g.beginPath();g.ellipse(0,42,14,9,0,0,7);g.fill();g.fillStyle='#fff';g.fillRect(-18,28,10,6);g.fillRect(8,28,10,6)}
   g.restore()}
-function benScene(who,yellAfter){if(benBusy)return;benBusy=true;pkUI();const ph=$('phone');$('phWho').textContent=who+' достаёт телефон';$('benTxt').textContent='';ph.hidden=false;drawBen(false,0);
-  setTimeout(()=>{$('benTxt').textContent='Хо-хо-хо!';laugh();let n=0;const iv=setInterval(()=>{n++;drawBen(n%7<4,Math.sin(n*.9)*.12);if(n>20){clearInterval(iv);drawBen(false,0)}},60)},1200);
-  setTimeout(()=>{ph.hidden=true;benBusy=false;pkUI();if(yellAfter&&(mode==='lesson'||mode==='punish')&&yellT<=0)yellTeacher(String(who).toUpperCase()+' ХВАТИТ ХИХИКАТЬ!!!')},3000)}
+// предмет в руках: телефон с Беном или гитара (рисуется в квадрат size×size)
+function drawHold(g,size,kind,open,sway){g.clearRect(0,0,size,size);g.save();g.scale(size/200,size/200);
+  if(kind==='ben'){g.fillStyle='#111';g.strokeStyle='#444';g.lineWidth=4;g.beginPath();g.roundRect(22,6,156,192,22);g.fill();g.stroke();
+    g.fillStyle='#101820';g.beginPath();g.roundRect(32,20,136,164,12);g.fill();
+    g.save();g.translate(100,118);g.scale(.62,.62);drawDog(g,open,sway);g.restore();
+    if(open){g.font='900 26px sans-serif';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#000';g.fillStyle='#ffd23f';g.strokeText('Хо-хо-хо!',100,52);g.fillText('Хо-хо-хо!',100,52)}}
+  else{g.translate(100,108);g.rotate(-.75+sway);
+    g.fillStyle='#5b3a1c';g.fillRect(-7,-128,14,110);g.fillStyle='#3b2412';g.fillRect(-11,-150,22,28);
+    g.fillStyle='#c9822e';g.beginPath();g.ellipse(0,38,50,44,0,0,7);g.fill();g.beginPath();g.ellipse(0,-2,36,32,0,0,7);g.fill();
+    g.fillStyle='#2a1608';g.beginPath();g.arc(0,22,14,0,7);g.fill();g.fillStyle='#3b2412';g.fillRect(-18,58,36,7);
+    g.strokeStyle='#eee';g.lineWidth=1.5;for(let i=-3;i<=3;i+=2){g.beginPath();g.moveTo(i,-120);g.lineTo(i*1.6,62);g.stroke()}
+    if(open){g.fillStyle='#ffd23f';g.font='900 34px sans-serif';g.textAlign='center';g.fillText('♪',-70,-40);g.fillText('♫',72,-60);g.fillText('♪',64,10)}}
+  g.restore()}
+// кто держит предмет: сам игрок (справа внизу экрана) или аватар (картинка перед грудью)
+const props=new Set();
+function whoB(ref){if(ref.self)return null;if(ref.id!=null){const pe=peers.get(ref.id);return pe&&pe.b}if(ref.cell!=null)return bots.find(b=>b.cell===ref.cell&&!b.human)}
+function holdShow(ref,kind){const b=whoB(ref);
+  if(!b){$('phone').hidden=false;return{draw:(o,s)=>drawHold($('benCv').getContext('2d'),200,kind,o,s),off:()=>{$('phone').hidden=true}}}
+  if(!b.prop)b.prop=picture(.8,.8,0,1.12,.42,0,(g,w,h,k,o,s)=>drawHold(g,w,k,o,s),b.p.root,256);
+  b.prop.visible=true;props.add(b);const arm=b.p.arms[1];
+  return{draw:(o,s)=>b.prop.redraw(kind,o,s),off:()=>{b.prop.visible=false;props.delete(b);arm.rot[0]=-1.1}}}
+function benScene(ref,who,yellAfter){if(benBusy)return;benBusy=true;pkUI();const h=holdShow(ref,'ben');h.draw(false,0);
+  setTimeout(()=>{laugh();let n=0;const iv=setInterval(()=>{n++;h.draw(n%7<4,Math.sin(n*.9)*.12);if(n>20){clearInterval(iv);h.draw(false,0)}},60)},1200);
+  setTimeout(()=>{h.off();benBusy=false;pkUI();if(yellAfter&&(mode==='lesson'||mode==='punish')&&yellT<=0)yellTeacher(String(who).toUpperCase()+' ХВАТИТ ХИХИКАТЬ!!!')},3000)}
+function pluck(f,t0,d){const c=AU.ctx;if(!c||c.state!=='running')return;const t=c.currentTime+t0,o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type='triangle';lp.type='lowpass';lp.frequency.value=2400;o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.5*AU.vol.sfx,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(lp);lp.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.05)}
+function strum(root){[1,1.26,1.5,2].forEach((m,i)=>pluck(root*m,i*.035,.9))}
+// пранк «Гитара»: игрок 2 секунды играет, учитель сердится и вызывает к доске
+function gtrScene(ref,who){if(gtrBusy)return;gtrBusy=true;pkUI();if(ref.self)guitarPend=true;const h=holdShow(ref,'gtr');h.draw(false,0);let n=0;strum(196);
+  const iv=setInterval(()=>{n++;h.draw(n%4<2,Math.sin(n*1.3)*.06);if(n===8)strum(165);if(n===16)strum(220);if(n>=34){clearInterval(iv);h.off()}},60);
+  setTimeout(()=>{if(mode==='lesson'||mode==='punish')yellTeacher(String(who)+', это не урок музыки, чтобы здесь играть!')},800);
+  setTimeout(()=>{if(mode==='lesson'||mode==='punish')yellTeacher('Но раз так — выйди к доске и сыграй на гитаре!')},3300);
+  setTimeout(()=>{gtrBusy=false;pkUI()},5400)}
+
+// ---------- гитарная игра ----------
+let gg=null;
+const GDIF=[{w:30,n:10,sp:.9,fall:1.6,win:.28,need:7,name:'Лёгкое'},{w:30,n:20,sp:.7,fall:1.3,win:.2,need:14,name:'Среднее'},{w:25,n:30,sp:.5,fall:1.0,win:.15,need:22,name:'Сложное'},{w:15,n:30,sp:.24,fall:.6,win:.08,need:28,name:'Почти невозможное'}];
+const LANEC=['#ff5a5a','#ffd23f','#5ad66f','#4aa3ff'];
+function startGuitar(){let r=Math.random()*100,d=GDIF[3];for(const x of GDIF){if(r<x.w){d=x;break}r-=x.w}
+  gg={d,t:0,hit:0,miss:0,notes:[],fl:[0,0,0,0],end:0};for(let i=0;i<d.n;i++)gg.notes.push({tn:1.8+i*d.sp,lane:Math.floor(Math.random()*4),st:0});
+  mode='guitar';qLive=false;$('card').hidden=true;hideYell();teacher.mood(false);chalk.redraw('Гитара!',d.name+' задание');$('gg').hidden=false;
+  netSend({t:'q',k:1,q:'🎸 Играет на гитаре ('+d.name.toLowerCase()+' задание)'})}
+function ggHit(l){if(!gg||mode!=='guitar'||gg.end)return;gg.fl[l]=.15;let best=null;
+  for(const n of gg.notes)if(!n.st&&n.lane===l&&Math.abs(n.tn-gg.t)<=gg.d.win&&(!best||n.tn<best.tn))best=n;
+  if(best){best.st=1;gg.hit++;pluck([196,247,294,392][l]*(1+Math.random()*.01),0,.7)}else pluck(90,0,.12)}
+$('ggCv').onpointerdown=e=>{e.preventDefault();const r=$('ggCv').getBoundingClientRect();ggHit(Math.max(0,Math.min(3,Math.floor((e.clientX-r.left)/r.width*4))))};
+addEventListener('keydown',e=>{if(mode!=='guitar')return;const l='asdf'.indexOf(e.key.toLowerCase());const l2='1234'.indexOf(e.key);const k=l>=0?l:l2;if(k>=0){e.preventDefault();ggHit(k)}});
+function guitarTick(dt){if(!gg)return;gg.t+=dt;const d=gg.d;for(let i=0;i<4;i++)if(gg.fl[i]>0)gg.fl[i]-=dt;
+  for(const n of gg.notes)if(!n.st&&gg.t>n.tn+d.win){n.st=2;gg.miss++;pluck(70,0,.18)}
+  const c=$('ggCv'),g=c.getContext('2d'),W=480,H=220,HY=182;g.clearRect(0,0,W,H);g.fillStyle='#1a1208';g.fillRect(0,0,W,H);
+  for(let i=0;i<4;i++){g.fillStyle=gg.fl[i]>0?'rgba(255,255,255,.22)':(i%2?'rgba(255,255,255,.05)':'rgba(255,255,255,.09)');g.fillRect(i*120,0,120,H);g.strokeStyle=LANEC[i];g.lineWidth=3;g.beginPath();g.arc(i*120+60,HY,26,0,7);g.stroke()}
+  for(const n of gg.notes){if(n.st===1)continue;const y=HY*(1-(n.tn-gg.t)/d.fall);if(y<-30||y>H+30)continue;g.globalAlpha=n.st===2?.3:1;g.fillStyle=LANEC[n.lane];g.beginPath();g.arc(n.lane*120+60,y,22,0,7);g.fill();g.strokeStyle='#000';g.lineWidth=3;g.stroke();g.globalAlpha=1}
+  g.font='900 22px sans-serif';g.textAlign='left';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=4;const tx='Сложность: '+d.name,tx2='Попади: '+gg.hit+' / нужно '+d.need;g.strokeText(tx,8,26);g.fillText(tx,8,26);g.strokeText(tx2,8,52);g.fillText(tx2,8,52);
+  if(gg.t<1.2){g.textAlign='center';g.font='900 34px sans-serif';g.fillStyle='#ffd23f';g.strokeText('Приготовься!',240,110);g.fillText('Приготовься!',240,110)}
+  if(gg.t>gg.notes[gg.notes.length-1].tn+d.win+.5)guitarEnd()}
+function guitarEnd(){const ok=gg.hit>=gg.d.need;gg=null;$('gg').hidden=true;$('card').hidden=false;$('card').classList.remove('wide');mode='grade';
+  if(ok){stars+=5;save();refresh();sfx('fan');netSend({t:'done',n:5});teacher.mood(false);chalk.redraw('Оценка: 5','★★★★★');say(TEACH,'Браво! Пять звёзд за игру на гитаре!',[]);later(goBack)}
+  else{stars=Math.max(0,stars-5);save();refresh();sfx('buzz');netSend({t:'done',n:0});teacher.mood(true);chalk.redraw('Наказан!',nick+' в углу на 40 секунд');say(TEACH,'Ужасная игра! Минус 5 звёзд. Марш в угол на 40 секунд!',[]);cornerWait=40;later(startCornerWalk)}}
 function pkShown(){return!['load','menu','skin'].includes(mode)}
 const papers=[];
 function camFwd(){const cp=Math.cos(cam.pitch);return[-Math.sin(cam.yaw)*cp,Math.sin(cam.pitch),-Math.cos(cam.yaw)*cp]}
@@ -579,7 +636,7 @@ function paperHit(pp){const [x,y,z]=pp.o.pos,tp=teacher.root.pos;
 function teachSay(t){teacher.mood(true);yell('Учитель: «'+t+'»',1);bubble.redraw(t);bub.visible=true;clearTimeout(teachSay.t);teachSay.t=setTimeout(()=>{hideYell();if(mode!=='punish')bub.visible=false;teacher.mood(false)},2600)}
 function penalize(){if(yellT>0)return;sfx('buzz');yellT=1.6;let t;if(okIdx.length){const k=okIdx.splice(Math.floor(Math.random()*okIdx.length),1)[0];right--;t='Ты бросил бумажку! Задание '+k+' теперь неверное, −1 звезда'}else{pen++;t='Ты бросил бумажку! Следующее верное задание будет неверным, −1 звезда'}teachSay(t)}
 const shk={t:0,x:0,y:0};let benLast=0;let botThrowT=6;
-function botThrow(){if(!NET.on&&!benBusy&&Math.random()<.05&&(benLast+=0,performance.now()-benLast>60000)){const bb=bots.filter(b=>b.state==='seat'&&!b.human&&!b.walk);if(bb.length){benLast=performance.now();benScene(bb[Math.floor(Math.random()*bb.length)].name,!teacherBusy());return}}
+function botThrow(){if(!NET.on&&!benBusy&&Math.random()<.05&&(benLast+=0,performance.now()-benLast>60000)){const bb=bots.filter(b=>b.state==='seat'&&!b.human&&!b.walk);if(bb.length){benLast=performance.now();(()=>{const q=bb[Math.floor(Math.random()*bb.length)];benScene({cell:q.cell},q.name,!teacherBusy())})();return}}
   const el=bots.filter(b=>b.state==='seat'&&!b.human&&!b.walk&&!(b.pkCd>0));if(!el.length)return;const b=el[Math.floor(Math.random()*el.length)];b.pkCd=5+Math.random()*5;
   const r=b.p.root.pos,o=[r[0],r[1]+1.75,r[2]];let t;
   if(Math.random()<.35)t=[cam.pos[0]+(Math.random()-.5)*1.4,cam.pos[1]+(Math.random()-.5)*.7,cam.pos[2]+(Math.random()-.5)*1.4];
@@ -588,6 +645,8 @@ function botThrow(){if(!NET.on&&!benBusy&&Math.random()<.05&&(benLast+=0,perform
 function pranksTick(dt){
   cam.yaw-=shk.x;cam.pitch-=shk.y;shk.x=shk.y=0;if(shk.t>0){shk.t-=dt;if(shk.t>0){shk.x=(Math.random()-.5)*.07;shk.y=(Math.random()-.5)*.05;cam.yaw+=shk.x;cam.pitch+=shk.y}}
   for(const b of bots)if(b.pkCd>0)b.pkCd-=dt;
+  for(const b of props){b.prop.rot[1]=cam.yaw-b.p.root.rot[1];b.p.arms[1].rot[0]=-1.7}
+  if(mode==='guitar')guitarTick(dt);
   if(!['load','menu','skin'].includes(mode)){botThrowT-=dt;if(botThrowT<=0){botThrowT=3+Math.random()*5;botThrow()}}
   if(NET.on){coinT+=dt;if(coinT>=3){coinT-=3;addCoins(1)}}else coinT=0;
   if(pkCd>0){pkCd-=dt;if(pkCd<=0){pkCd=0;pkUI()}}
@@ -665,7 +724,11 @@ function swears(t){const map={a:'а',e:'е',o:'о',p:'р',c:'с',x:'х',y:'у',k
 let swearPend=false;
 function swearPunish(){const lost=Math.min(3,stars);stars-=lost;save();refresh();sfx('buzz');teacherSwear(lost)}
 function teacherSwear(lost){mode='grade';teacher.mood(true);chalk.redraw('Наказан!',nick+' в углу на 20 секунд');say(TEACH,'Ругаться нельзя! В угол на 20 секунд!'+(lost?' Минус '+lost+' '+(lost===1?'звезда':lost<5?'звезды':'звёзд')+'.':''));yell('Учитель: «'+nick+', ругаться нельзя!»',1);setTimeout(hideYell,2500);cornerWait=20;later(startCornerWalk)}
-$('cform').onsubmit=e=>{e.preventDefault();const v=$('cin').value.trim();if(v){if(swears(v)){chatAdd('<i>Учитель услышал грубое слово. Сообщение не отправлено.</i>');swearPend=true}else{chatMsg(nick,v);netSend({t:'chat',text:v})}$('cin').value=''}$('cin').blur()};
+$('cform').onsubmit=e=>{e.preventDefault();const v=$('cin').value.trim();if(v){if(swears(v)){chatAdd('<i>Учитель услышал грубое слово. Сообщение не отправлено.</i>');
+  if(mode==='punish'||mode==='tocorner'||(mode==='grade'&&autoFn===startCornerWalk)){const lost=Math.min(3,stars);stars-=lost;save();refresh();sfx('buzz');const tx=' Ещё +20 секунд'+(lost?' и минус '+lost+' '+(lost===1?'звезда':lost<5?'звезды':'звёзд'):'')+'!';
+    if(mode==='punish'){wait+=20;countdown();teachSay(nick+', ты ругаешься даже в углу!'+tx)}else{cornerWait+=20;teachSay('Ещё одно грубое слово!'+tx)}}
+  else if(mode==='tocorner'||(mode==='grade'&&autoFn===startCornerWalk)){cornerWait+=20;teachSay('Ещё одно грубое слово! В углу будет на 20 секунд больше.');sfx('buzz')}
+  else swearPend=true}else{chatMsg(nick,v);netSend({t:'chat',text:v})}$('cin').value=''}$('cin').blur()};
 $('chat').addEventListener('keydown',e=>e.stopPropagation());
 $('gear').onclick=()=>{$('nick2').value=nick;$('nwarn').hidden=true;$('setfs').hidden=false};
 $('setclose').onclick=()=>{$('setfs').hidden=true};
@@ -733,7 +796,7 @@ function update(dt){netTick(dt);writeTick(dt);if(autoFn){autoT-=dt;if(autoT<=0){
     cam.pos=wp[i].map((c,j)=>c+(wp[i+1][j]-c)*v);cam.pos[1]+=Math.sin(time*11)*.025;
     const[y,p]=angles(cam.pos,u<.85?[-1.1,1.5,-8]:[.45,1.2,-2.2]);let dy=Math.atan2(Math.sin(y-cam.yaw),Math.cos(y-cam.yaw));const s=Math.min(1,dt*5);cam.yaw+=dy*s;cam.pitch+=(p-cam.pitch)*s;
     const t=Math.min(1,u*1.5);placeTeacher(2.35-1.9*t,-5.2+3*t,-.28+(Math.atan2(-1.55,-4.2)+.28)*t);
-    if(u>=1){faceTeacher();placeTeacher(.45,-2.2,Math.atan2(-1.55,-4.2));step=0;right=0;pen=0;okIdx=[];quiz=pickQuiz(topic);ask()}}
+    if(u>=1){faceTeacher();placeTeacher(.45,-2.2,Math.atan2(-1.55,-4.2));step=0;right=0;pen=0;okIdx=[];if(guitarMode){guitarMode=false;startGuitar()}else{quiz=pickQuiz(topic);ask()}}}
 }
 let last=performance.now();
 function followBody(){pstar.visible=leadMe&&!['load','menu','skin'].includes(mode);if(pstar.visible){pstar.pos=[cam.pos[0],cam.pos[1]+.8,cam.pos[2]];pstar.rot[1]=cam.yaw+Math.sin(time*2)*.6}
@@ -802,12 +865,14 @@ function netGot(m){
   else if(m.t==='chat'){chatMsg(m.nick,m.text)}
   else if(m.t==='lesson'){tBoard=false;setLesson(m.topic,m.line);if(mode==='lesson'||mode==='punish'){teacher.mood(false);showLine()}}
   else if(m.t==='call'){NET.pend=m}
-  else if(m.t==='ben'){const nm=m.nick||((bots.find(b=>b.cell===m.cell&&!b.human)||{}).name)||'Бот';benScene(nm,!!m.y)}
+  else if(m.t==='ben'){const nm=m.nick||((bots.find(b=>b.cell===m.cell&&!b.human)||{}).name)||'Бот';benScene(m.id===NET.id?{self:true}:m.id!=null?{id:m.id}:{cell:m.cell},nm,!!m.y)}
+  else if(m.t==='gtr'){gtrScene(m.id===NET.id?{self:true}:{id:m.id},m.nick||'Игрок')}
+  else if(m.t==='gtrno'){addCoins(PRICE.gtr);chatSys('Сейчас кто-то отвечает у доски — гитару доставать нельзя. Монеты вернулись.')}
   else if(m.t==='yell'){if(mode==='lesson'||mode==='punish')yellTeacher(m.x)}
   else if(m.t==='pk'){if(Array.isArray(m.p)&&Array.isArray(m.v)&&papers.length<30)spawnPaper(m.p.map(Number),m.v.map(Number),true)}
   else if(m.t==='hand'){const pe=peers.get(m.id);if(pe)pe.hand=!!m.on}
   else if(m.t==='tick'){}
-  else if(m.t==='q'){if(m.k===1)NET.marks=[];if(mode==='lesson'){chalk.redraw(m.nick,'Задание '+m.k+' из 5');say(m.nick+' · задание '+m.k+' из 5',m.q+'  …думает');if(NET.marks&&NET.marks.length){const d=document.createElement('div');d.className='stars';d.textContent=NET.marks.join(' ');$('opts').appendChild(d)}}}
+  else if(m.t==='q'){if(m.k===1)NET.marks=[];if(mode==='lesson'){const gt=(m.q||'').startsWith('🎸');chalk.redraw(m.nick,gt?'Играет на гитаре':'Задание '+m.k+' из 5');say(gt?m.nick:m.nick+' · задание '+m.k+' из 5',gt?m.q:m.q+'  …думает');if(NET.marks&&NET.marks.length){const d=document.createElement('div');d.className='stars';d.textContent=NET.marks.join(' ');$('opts').appendChild(d)}}}
   else if(m.t==='ans'){NET.marks=NET.marks||[];NET.marks.push(m.ok?'✓':'✗');if(mode==='lesson'){chalk.redraw(m.nick,'Задание '+m.k+' из 5');teacher.mood(!m.ok);sfx(m.ok?'ok':'bad');say(m.nick+' · задание '+m.k+' из 5',m.q+'  →  '+m.pick+(m.ok?' ✓':' ✗'));const d=document.createElement('div');d.className='stars';d.textContent=NET.marks.join(' ');$('opts').appendChild(d)}}
   else if(m.t==='done'){const n=m.n|0;if(mode==='lesson'){chalk.redraw(m.nick+': '+n,'★'.repeat(n)+'☆'.repeat(5-n));teacher.mood(n<3);say(TEACH,n?m.nick+' получает '+n+' '+(n===1?'звезду':n<5?'звезды':'звёзд')+'.':m.nick+' ответил неверно на все вопросы. Марш в угол!')}}
   else if(m.t==='st'){const pe=peers.get(m.id);if(!pe)return;const ch=pe.stars!==m.stars;Object.assign(pe,{x:m.x,z:m.z,ry:m.ry,pt:m.pt,w:m.w,sit:m.sit,act:m.act,stars:m.stars});if(pe.b&&ch){pe.b.stars=m.stars;refresh()}}}
